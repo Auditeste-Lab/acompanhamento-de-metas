@@ -1,0 +1,67 @@
+import { z } from 'zod';
+
+export const STATUS = ['Não iniciado', 'Em andamento', 'Concluído', 'Atrasado'] as const;
+export const PERIODOS = ['T1', 'T2', 'T3', 'T4', 'Ano'] as const;
+
+const texto = (max: number) => z.string().trim().max(max);
+const numero = z.number().finite().nullable();
+
+export const loginBody = z.object({ login: texto(60).min(1), senha: z.string().min(1).max(200) });
+
+export const vinculoBody = z.object({ nome: texto(120).min(1) });
+
+export const checkinBody = z.object({
+  ref: z.string().regex(/^[am]:[\w-]{1,60}$/),
+  status: z.enum(STATUS),
+  realizado: numero.optional().default(null),
+  feito: texto(800).default(''),
+  proximo: texto(600).default(''),
+  impedimentos: texto(600).default(''),
+});
+
+export const checkinPatch = checkinBody.omit({ ref: true }).partial();
+
+export const acaoBody = z.object({
+  meta_id: z.string().min(1).max(60),
+  periodo: z.enum(PERIODOS),
+  acao: texto(400).min(1),
+  alvo: numero.optional().default(null),
+});
+
+export const acaoPatch = z.object({
+  periodo: z.enum(PERIODOS),
+  acao: texto(400).min(1),
+  alvo: numero,
+  responsavel: texto(200),
+  status: z.enum(STATUS),
+}).partial();
+
+export const metaBody = z.object({
+  area: texto(80).min(1),
+  sub: texto(120).default(''),
+  responsavel: texto(200).min(1),
+  indicador: texto(200).min(1),
+  meta: texto(200).min(1),
+  alvo: numero.optional().default(null),
+  unidade: texto(20).default(''),
+  direcao: z.enum(['max', 'min']).default('max'),
+  ciclo: texto(40).default('Anual'),
+  prazo: z.enum(PERIODOS).default('Ano'),
+  status_pe: z.enum(STATUS).default('Não iniciado'),
+  detalhe: texto(1000).default(''),
+});
+
+export const metaPatch = z.object({
+  area: texto(80).min(1),
+  sub: texto(120),
+  responsavel: texto(200).min(1),
+  indicador: texto(200).min(1),
+  meta: texto(200).min(1),
+  alvo: numero,
+  unidade: texto(20),
+  direcao: z.enum(['max', 'min']),
+  ciclo: texto(40),
+  prazo: z.enum(PERIODOS),
+  status_pe: z.enum(STATUS),
+  detalhe: texto(1000),
+}).partial();

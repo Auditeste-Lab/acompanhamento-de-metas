@@ -14,10 +14,12 @@ Painel interno da Auditeste para acompanhar as metas do Planejamento Estratégic
 - Regras de cálculo (%, soma, status) seguem `DOCS/prototipo/REGRAS-DE-NEGOCIO.md` e `shared/core.js`; não reinventar.
 - Decisões relevantes novas → ADR em `DOCS/adr/`.
 
-## Arquitetura
-- Monorepo npm workspaces: `apps/api` (Fastify + Drizzle), `apps/web` (Vite + React), `packages/shared` (tipos, zod, regras de cálculo).
-- PostgreSQL. Deploy no Railway, projeto Governança.
-- Mesma stack do Welcome; mudar exige ADR.
+## Arquitetura (ADR-001)
+- Um serviço: Fastify + Drizzle + PostgreSQL em `src/`, servindo também o front estático de `web/`.
+- Front v0 = protótipo (HTML/CSS/JS). Regras de cálculo em `web/shared/core.js`; dados via `web/shared/api-http.js`.
+- Permissões em `src/rotas/api.ts`; leitura de nomes em `src/domain/pessoas.ts` (mesma de `core.js`).
+- Mudanças de schema: editar `src/db/schema.ts` e rodar `npm run db:generate`. Migrations aplicadas na subida.
+- Deploy no Railway, projeto Governança. Migração para Vite + React exige ADR.
 
 ## Acesso e permissões (inegociável)
 - Protótipo: login com usuário e senha (argon2), três contas fixas — `admin`, `qateste1`, `qateste2` (ADR-002). Sem cadastro nem recuperação de senha. Entra/SSO fica para depois.

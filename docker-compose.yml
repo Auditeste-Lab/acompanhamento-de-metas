@@ -1,0 +1,14 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: metas
+      POSTGRES_PASSWORD: metas
+      POSTGRES_DB: metas
+    ports:
+      - "5433:5432"
+    volumes:
+      - metas-pg:/var/lib/postgresql/data
+
+volumes:
+  metas-pg:

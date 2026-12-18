@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entrar · Acompanhamento de metas · Auditeste</title>
+<link rel="stylesheet" href="/shared/marca.css">
+<link rel="stylesheet" href="/shared/estilo.css">
+</head>
+<body>
+<main class="login">
+  <form class="card" id="form-login" novalidate>
+    <div>
+      <span class="pm-logo" role="img" aria-label="Auditeste"></span>
+      <h2>Acompanhamento de metas 2027</h2>
+      <p class="sub">Entre para ver o avanço das áreas e registrar o andamento das suas metas.</p>
+    </div>
+    <div class="fg"><label for="login">Usuário</label><input id="login" autocomplete="username" autocapitalize="none" spellcheck="false" required></div>
+    <div class="fg"><label for="senha">Senha</label><input id="senha" type="password" autocomplete="current-password" required></div>
+    <p class="err" id="login-err" role="alert" hidden></p>
+    <div class="acts"><button class="btn btn-g" type="submit" id="entrar">Entrar</button></div>
+  </form>
+</main>
+<script>
+(() => {
+  const f = document.getElementById('form-login'), err = document.getElementById('login-err'), b = document.getElementById('entrar');
+  f.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const login = document.getElementById('login').value.trim(), senha = document.getElementById('senha').value;
+    if (!login || !senha) { err.textContent = 'Informe usuário e senha.'; err.hidden = false; return; }
+    b.disabled = true; err.hidden = true;
+    try {
+      const r = await fetch('/api/login', {method: 'POST', headers: {'Content-Type': 'application/json'}, credentials: 'same-origin', body: JSON.stringify({login, senha})});
+      if (r.ok) { location.replace('/visao-geral/'); return; }
+      err.textContent = r.status === 401 ? 'Usuário ou senha incorretos.' : 'Não foi possível entrar agora. Tente de novo em instantes.';
+    } catch (e2) { err.textContent = 'Sem conexão com o servidor.'; }
+    err.hidden = false; b.disabled = false;
+  });
+})();
+</script>
+</body>
+</html>

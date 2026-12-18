@@ -1,0 +1,275 @@
+/* Núcleo compartilhado: utilidades, regras de negócio, modelo de dados, diálogos e conexão com a API.
+   Usado pelas duas telas (Minha área e Visão geral). Depende de api-http.js (PM_API e PM_METAS carregados antes).
+   As ações (catálogo e criadas pelo time) chegam todas por subscribe('acoes'), com o campo `extra`. */
+(() => {
+'use strict';
+// ---------- utilidades ----------
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => [...document.querySelectorAll(s)];
+const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+const btn = (cls, txt, fn, label) => { const b = el('button', cls, txt); b.type = 'button'; if (label) b.setAttribute('aria-label', label); if (fn) b.addEventListener('click', fn); return b; };
+const bar = (pct, cor) => { const b = el('div', 'bar'); const i = el('i'); i.style.width = Math.max(0, Math.min(100, pct || 0)) + '%'; if (cor) i.style.background = cor; b.append(i); return b; };
+const COR = {'Concluído': 'var(--green)', 'Em andamento': 'var(--blue)', 'Atrasado': 'var(--red)', 'Não iniciado': 'var(--gray)'};
+const st = (s) => { const e = el('span', 'st', s); e.style.setProperty('--c', COR[s] || 'var(--gray)'); return e; };
+const PER = ['T1', 'T2', 'T3', 'T4', 'Ano'];
+const PER_NOME = {T1: '1º trimestre', T2: '2º trimestre', T3: '3º trimestre', T4: '4º trimestre', Ano: 'Ano todo'};
+const PER_CURTO = {T1: '1º tri', T2: '2º tri', T3: '3º tri', T4: '4º tri', Ano: 'Dez/2027'};
+const PER_SUB = {T1: 'jan–mar', T2: 'abr–jun', T3: 'jul–set', T4: 'out–dez', Ano: 'ações contínuas'};
+const FIM = {T1: '2027-03-31', T2: '2027-06-30', T3: '2027-09-30', T4: '2027-12-31', Ano: '2027-12-31'};
+const hoje = new Date();
+const AGORA = hoje.getFullYear() === 2027 ? 'T' + (Math.floor(hoje.getMonth() / 3) + 1) : null;
+const HOJE_ISO = hoje.toISOString().slice(0, 10);
+const fmt = (v, un) => {
+  if (v == null || v === '' || isNaN(v)) return '—';
+  v = Number(v);
+  if (un === 'R$') {
+    if (Math.abs(v) >= 1e6) return 'R$ ' + (v / 1e6).toLocaleString('pt-BR', {maximumFractionDigits: 2}) + ' mi';
+    if (Math.abs(v) >= 1e3) return 'R$ ' + (v / 1e3).toLocaleString('pt-BR', {maximumFractionDigits: 1}) + ' mil';
+    return 'R$ ' + v.toLocaleString('pt-BR');
+  }
+  const n = v.toLocaleString('pt-BR', {maximumFractionDigits: 2});
+  return un === '%' ? n + '%' : un === 'x' ? n + 'x' : un ? n + un : n;
+};
+const quando = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('pt-BR', {day: '2-digit', month: 'short'}) + ' · ' + d.toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'}); };
+const iniciais = (n) => String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join('') || '?';
+const media = (xs) => xs.length ? Math.round(xs.reduce((s, x) => s + x, 0) / xs.length) : 0;
+const num = (s) => { s = String(s ?? '').trim().replace(',', '.'); return s === '' || isNaN(Number(s)) ? null : Number(s); };
+
+// ---------- pessoas ----------
+const separa = (txt) => String(txt || '').split(/\s+e\s+|\s*·\s*|\s*,\s*|\s*\/\s*/).map((s) => s.trim()).filter(Boolean);
+const CANON = (() => {
+  const todos = [...new Set(window.PM_METAS.flatMap((m) => separa(m.responsavel)))];
+  const completos = todos.filter((n) => n.includes(' '));
+  const mapa = new Map();
+  todos.forEach((n) => { const alvo = n.includes(' ') ? [n] : completos.filter((c) => c.split(' ').includes(n)); mapa.set(n, alvo.length === 1 ? alvo[0] : n); });
+  return mapa;
+})();
+const canon = (n) => CANON.get(n) || n;
+const temPessoa = (txt, nome) => !!nome && separa(txt).some((p) => canon(p) === nome);
+const PESSOAS = [...new Set([...CANON.values()])].filter((n) => n !== 'Governança Técnica').sort((a, b) => a.localeCompare(b, 'pt-BR'));
+
+// ---------- estado ----------
+const S = {
+  api: null, db: null, user: null, uid: null, admin: false, conectado: null,
+  checkins: [], extras: [], vinculos: {}, meuNome: '',
+  f: {area: '', resp: '', prazo: '', status: '', busca: ''},
+  vista: 'ano', tri: AGORA || 'T1', abertos: new Set(), fechados: new Set(),
+  ref: null, acMeta: null
+};
+
+// ---------- modelo ----------
+// metas de valor (R$ ou quantidade): o realizado é a soma do que cada ação registra
+const somavel = (m) => m.alvo != null && m.direcao !== 'min' && (m.unidade === 'R$' || !m.unidade);
+let M = null;
+const modelo = () => {
+  const ult = new Map();
+  [...S.checkins].sort((a, b) => String(a.em).localeCompare(String(b.em))).forEach((c) => ult.set(c.ref, c));
+  const metas = new Map();
+  window.PM_METAS.forEach((m) => metas.set(m.id, m));
+  const todas = S.extras.filter((x) => metas.has(x.meta_id)).map((x, i) => (x.extra ? {...x, ordem: 100000 + i} : x));
+  const acoes = todas.map((a) => {
+    const m = metas.get(a.meta_id), c = ult.get('a:' + a.id);
+    const status = (c && c.status) || a.status || 'Não iniciado';
+    const realizado = c && c.realizado != null ? Number(c.realizado) : null;
+    const alvo = a.alvo == null || a.alvo === '' ? null : Number(a.alvo);
+    const av = status === 'Concluído' ? 100 : (alvo && realizado != null ? Math.round(Math.max(0, Math.min(1, realizado / alvo)) * 100) : 0);
+    return {...a, alvo, realizado, status, av, ultimo: c || null, responsavel: a.responsavel || m.responsavel, meta: m, unidade: a.unidade || m.unidade || '', valor: somavel(m)};
+  });
+  const porMeta = new Map();
+  acoes.forEach((a) => { if (!porMeta.has(a.meta_id)) porMeta.set(a.meta_id, []); porMeta.get(a.meta_id).push(a); });
+  const ordP = {T1: 1, T2: 2, T3: 3, T4: 4, Ano: 5};
+  porMeta.forEach((l) => l.sort((x, y) => (ordP[x.periodo] || 9) - (ordP[y.periodo] || 9) || x.ordem - y.ordem));
+  const lista = window.PM_METAS.map((m) => {
+    const c = ult.get('m:' + m.id), acs = porMeta.get(m.id) || [];
+    const status = (c && c.status) || m.status_pe || 'Não iniciado';
+    const alvo = m.alvo == null ? null : Number(m.alvo);
+    // metas de valor com plano: o realizado do ano é a soma do realizado de todas as ações
+    const dividida = somavel(m) && acs.length > 0;
+    const somaReal = dividida && acs.some((a) => a.realizado != null) ? acs.reduce((s, a) => s + (a.realizado || 0), 0) : null;
+    const realizado = dividida ? (somaReal != null ? somaReal : (c && c.realizado != null ? Number(c.realizado) : null)) : (c && c.realizado != null ? Number(c.realizado) : null);
+    const ok = acs.filter((a) => a.status === 'Concluído').length;
+    let av;
+    if (status === 'Concluído') av = 1;
+    else if (alvo != null && realizado != null) av = m.direcao === 'min' ? (realizado <= alvo ? 1 : alvo / realizado) : (alvo ? realizado / alvo : 0);
+    else av = acs.length ? ok / acs.length : 0;
+    return {...m, alvo, realizado, dividida, status, av: Math.round(Math.max(0, Math.min(1, av)) * 100), acoes: acs, acOk: ok, ultimo: c || null,
+      vencida: status !== 'Concluído' && HOJE_ISO > (FIM[m.prazo] || FIM.Ano)};
+  }).sort((a, b) => a.ordem - b.ordem);
+  const metaMap = new Map(lista.map((m) => [m.id, m]));
+  acoes.forEach((a) => { a.meta = metaMap.get(a.meta_id); });
+  M = {metas: lista, acoes, metaMap, acaoMap: new Map(acoes.map((a) => [a.id, a]))};
+};
+const podeMeta = (m) => S.admin || temPessoa(m.responsavel, S.meuNome);
+const podeAcao = (a) => podeMeta(a.meta) || temPessoa(a.responsavel, S.meuNome);
+const podeRemoverAcao = (a) => S.admin || (a.extra && a.por === S.uid && podeMeta(a.meta));
+const nomeDe = (c) => (c && (c.nome || S.vinculos[c.por])) || 'Alguém';
+
+// cartões de avanço: ano + trimestres
+const progCards = (anoSel, triSel, metas, acoes, rotulo, aoAno, aoTri, sel) => {
+  const ano = media(metas.map((m) => m.av));
+  const a = btn('pg pg-ano', null, aoAno);
+  a.append(el('span', 'k', rotulo), el('b', 'v', ano + '%'), bar(ano), el('span', 's', 'Avanço médio de ' + metas.length + (metas.length === 1 ? ' meta' : ' metas')));
+  $(anoSel).replaceChildren(a);
+  $(triSel).replaceChildren(...['T1', 'T2', 'T3', 'T4'].map((p) => {
+    const l = acoes.filter((x) => x.periodo === p), v = media(l.map((x) => x.av)), ok = l.filter((x) => x.status === 'Concluído').length;
+    const b = btn('pg' + (p === AGORA ? ' now' : '') + (sel === p ? ' sel' : ''), null, () => aoTri(p));
+    if (sel) b.setAttribute('aria-pressed', sel === p);
+    const k = el('span', 'k', PER_NOME[p]); if (p === AGORA) k.append(el('em', null, 'atual'));
+    b.append(k, el('b', 'v', l.length ? v + '%' : '—'), bar(v), el('span', 's', l.length ? `${ok} de ${l.length} ações · ${PER_SUB[p]}` : 'Sem ações · ' + PER_SUB[p]));
+    return b;
+  }));
+};
+// ---------- atualizações ----------
+const rotuloRef = (c) => {
+  if (c.ref && c.ref.startsWith('a:')) { const a = M.acaoMap.get(c.ref.slice(2)); return a ? {t: a.acao, s: a.meta.indicador + ' · ' + PER_NOME[a.periodo]} : {t: 'Ação', s: ''}; }
+  const m = M.metaMap.get(c.meta_id || (c.ref || '').slice(2)); return m ? {t: m.indicador, s: m.area} : {t: 'Meta', s: ''};
+};
+const blocoTexto = (c) => {
+  const dl = el('dl');
+  [['O que foi feito', c.feito], ['Próximo passo', c.proximo], ['Impedimentos', c.impedimentos]].forEach(([k, v]) => {
+    if (!v) return; const d = el('div'); d.append(el('dt', null, k + ': '), el('dd', null, v)); dl.append(d);
+  });
+  return dl;
+};
+const itemFeed = (c) => {
+  const li = el('li'), r = rotuloRef(c), nome = nomeDe(c);
+  const h = el('div', 'h'); h.append(el('b', null, nome), ' · ' + quando(c.em) + ' · ', st(c.status || '—'));
+  const t = el('div', 't', r.t); if (r.s) t.append(el('span', 'h', '  ' + r.s));
+  li.append(el('span', 'av2', iniciais(nome)), h, t, blocoTexto(c));
+  return li;
+};
+// ---------- topo: usuário ----------
+const renderMe = () => {
+  $('#me-av').textContent = S.meuNome ? iniciais(S.meuNome) : '?';
+  $('#me-nm').textContent = (S.meuNome ? S.meuNome.split(' ')[0] : (S.admin ? 'Administrador' : 'Quem é você?')) + (S.admin ? ' · Admin' : '');
+  $('#me-btn').setAttribute('aria-label', S.meuNome ? 'Você é ' + S.meuNome + '. Trocar' : 'Escolher quem você é');
+};
+
+
+// render: recalcula o modelo e redesenha a página atual (cada tela registra PM.renderPagina)
+const render = () => { modelo(); renderMe(); if (window.PM.renderPagina) window.PM.renderPagina(); };
+// ---------- avisos ----------
+let toastT;
+const aviso = (msg, erro) => { const t = $('#toast'); t.textContent = msg; t.classList.toggle('err', !!erro); t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2800); };
+const abrir = (d) => { if (!d.open) { try { d.showModal(); } catch (e) { d.setAttribute('open', ''); } } };
+const fechar = (d) => { if (d.open) { try { d.close(); } catch (e) { d.removeAttribute('open'); } } };
+$$('dialog.dlg').forEach((d) => d.addEventListener('click', (e) => { if (e.target === d) fechar(d); }));
+
+// ---------- quem é você ----------
+const abrirQuem = () => {
+  if (!S.api || !S.uid) { aviso('Entre com sua conta para escolher seu nome.', true); return; }
+  $('#quem-sel').replaceChildren(new Option('Selecione…', ''), ...PESSOAS.map((p) => new Option(p, p)));
+  $('#quem-sel').value = S.meuNome || ''; $('#quem-err').hidden = true; abrir($('#dlg-quem'));
+};
+$('#me-btn').addEventListener('click', abrirQuem);
+$('#quem-cancel').addEventListener('click', () => { try { localStorage.setItem('pm-quem-adiado', '1'); } catch (e) {} fechar($('#dlg-quem')); });
+$('#form-quem').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const nome = $('#quem-sel').value; if (!nome) { $('#quem-sel').focus(); return; }
+  $('#quem-save').disabled = true;
+  try { await S.api.set('vinculos', S.uid, {nome, em: new Date().toISOString()}); S.meuNome = nome; fechar($('#dlg-quem')); render(); aviso('Pronto, ' + nome.split(' ')[0] + '!'); if (window.PM.aposEscolherNome) window.PM.aposEscolherNome(); }
+  catch (err) { $('#quem-err').hidden = false; }
+  $('#quem-save').disabled = false;
+});
+
+// ---------- check-in ----------
+const abrirCheckin = (tipo, id) => {
+  const m = tipo === 'm' ? M.metaMap.get(id) : M.acaoMap.get(id)?.meta; if (!m) return;
+  const a = tipo === 'a' ? M.acaoMap.get(id) : null;
+  S.ref = {tipo, id, meta: m.id};
+  const pode = a ? podeAcao(a) : podeMeta(m);
+  $('#ci-area').textContent = m.area + (a ? ' · ' + PER_NOME[a.periodo] : '');
+  $('#ci-t').textContent = a ? a.acao : m.indicador;
+  $('#ci-sub').textContent = a ? 'Meta: ' + m.indicador + ' (' + m.meta + ')' : 'Meta: ' + m.meta + ' · ' + m.ciclo + ' · ' + PER_CURTO[m.prazo] + ' · ' + m.responsavel + (m.dividida ? '. O realizado é a soma dos valores registrados em cada ação do plano.' : '');
+  $('#ci-ro').hidden = pode; $('#ci-campos').hidden = !pode; $('#ci-save').hidden = !pode;
+  const alvo = a ? a.alvo : m.alvo, un = a ? a.unidade : m.unidade;
+  const campoValor = a ? (alvo != null || a.valor) : (alvo != null && !m.dividida);
+  $('#ci-real-w').hidden = !campoValor;
+  $('#ci-real-l').textContent = a && a.valor ? 'Valor realizado nesta ação' : 'Realizado até agora';
+  $('#ci-un').textContent = alvo != null ? '(meta: ' + fmt(alvo, un) + (m.direcao === 'min' && !a ? ', quanto menor, melhor' : '') + ')' : (a && a.valor ? (un === 'R$' ? '(em R$, soma na meta de ' + fmt(m.alvo, un) + ')' : '(soma na meta de ' + fmt(m.alvo, un) + ')') : '');
+  $('#ci-status').value = (a || m).status; $('#ci-real').value = (a || m).realizado ?? '';
+  ['#ci-feito', '#ci-prox', '#ci-imp'].forEach((s) => { $(s).value = ''; });
+  $('#ci-err').hidden = true;
+  const ref = tipo + ':' + id;
+  const hist = S.checkins.filter((c) => c.ref === ref).sort((x, y) => String(y.em).localeCompare(String(x.em)));
+  $('#ci-hist').replaceChildren(...(hist.length ? hist.map((c) => {
+    const it = el('div', 'it'); const h = el('span', 'h'); h.append(nomeDe(c) + ' · ' + quando(c.em) + ' · ', st(c.status || '—'));
+    if (c.realizado != null) h.append(' · realizado ' + fmt(c.realizado, un));
+    if (c.editado_em) h.append(' · corrigido');
+    it.append(h, blocoTexto(c));
+    if (S.admin) it.append(btn('lnk lnk-del', 'Remover registro', () => removerCheckin(c), 'Remover este registro do histórico'));
+    return it;
+  }) : [el('p', 'vz', 'Nenhum registro ainda.')]));
+  if (window.PM.aoAbrirCheckin) window.PM.aoAbrirCheckin(tipo, id);
+  abrir($('#dlg-ci'));
+};
+const removerCheckin = async (c) => {
+  if (!confirm('Remover este registro do histórico? Ele deixa de contar no avanço.')) return;
+  try { await S.api.remove('checkins', c.id); fechar($('#dlg-ci')); aviso('Registro removido.'); }
+  catch (err) { aviso(err.message, true); }
+};
+const erroForm = (sel, err) => { const p = $(sel); p.textContent = err && err.status && err.status < 500 ? err.message : 'Não foi salvo. Tente de novo em instantes.'; p.hidden = false; };
+$('#ci-cancel').addEventListener('click', () => fechar($('#dlg-ci')));
+$('#form-ci').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!S.ref || !S.api) { $('#ci-err').hidden = false; return; }
+  const feito = $('#ci-feito').value.trim(), proximo = $('#ci-prox').value.trim(), imp = $('#ci-imp').value.trim();
+  const row = {ref: S.ref.tipo + ':' + S.ref.id, tipo: S.ref.tipo, meta_id: S.ref.meta, status: $('#ci-status').value,
+    realizado: $('#ci-real-w').hidden ? null : num($('#ci-real').value), feito: feito.slice(0, 800), proximo: proximo.slice(0, 600), impedimentos: imp.slice(0, 600),
+    por: S.uid || '', nome: S.meuNome || '', em: new Date().toISOString()};
+  $('#ci-save').disabled = true;
+  try { await S.api.add('checkins', row); fechar($('#dlg-ci')); aviso('Check-in salvo e visível para o time.'); }
+  catch (err) { erroForm('#ci-err', err); }
+  $('#ci-save').disabled = false;
+});
+
+// ---------- nova ação ----------
+const abrirNovaAcao = (metaId) => {
+  const m = M.metaMap.get(metaId); if (!m || !podeMeta(m)) return;
+  S.acMeta = metaId; $('#ac-meta').textContent = m.area + ' · ' + m.indicador;
+  $('#ac-per').value = S.tri; $('#ac-alvo').value = ''; $('#ac-txt').value = ''; $('#ac-err').hidden = true; abrir($('#dlg-ac'));
+};
+$('#ac-cancel').addEventListener('click', () => fechar($('#dlg-ac')));
+$('#form-ac').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const m = M.metaMap.get(S.acMeta), txt = $('#ac-txt').value.trim();
+  if (!m || !S.api) { $('#ac-err').hidden = false; return; }
+  if (!txt) { $('#ac-txt').focus(); return; }
+  $('#ac-save').disabled = true;
+  try {
+    await S.api.add('acoes', {meta_id: m.id, periodo: $('#ac-per').value, acao: txt.slice(0, 400), alvo: num($('#ac-alvo').value), unidade: m.unidade || '',
+      responsavel: S.meuNome || m.responsavel, status: 'Não iniciado', por: S.uid || '', em: new Date().toISOString()});
+    S.abertos.add(m.id); fechar($('#dlg-ac')); render(); aviso('Ação adicionada ao plano.');
+  } catch (err) { erroForm('#ac-err', err); }
+  $('#ac-save').disabled = false;
+});
+
+
+// ---------- conexão com a API ----------
+const conectar = async () => {
+  const api = window.PM_API;
+  if (!api) { S.conectado = false; render(); return; }
+  S.api = api;
+  try { const u = await api.user(); if (u) { S.uid = u.id; S.admin = !!u.isAdmin; } } catch (e) {}
+  S.conectado = true;
+  let perguntou = false;
+  api.subscribe('vinculos', (rows) => {
+    S.vinculos = {}; rows.forEach((v) => { if (v && v.nome) S.vinculos[v.id] = v.nome; });
+    S.meuNome = (S.uid && S.vinculos[S.uid]) || '';
+    render();
+    let adiado = false; try { adiado = localStorage.getItem('pm-quem-adiado') === '1'; } catch (e) {}
+    if (!perguntou && !S.meuNome && S.uid && !adiado && !S.admin) { perguntou = true; abrirQuem(); }
+  });
+  api.subscribe('metas', () => render());
+  api.subscribe('checkins', (rows) => { S.checkins = rows; render(); });
+  api.subscribe('acoes', (rows) => { S.extras = rows; render(); });
+  render();
+};
+
+window.PM = {
+  S, get M() { return M; }, $, $$, el, btn, bar, st, fmt, quando, iniciais, media, num, COR, PER, PER_NOME, PER_CURTO, PER_SUB, AGORA,
+  separa, canon, temPessoa, PESSOAS, podeMeta, podeAcao, podeRemoverAcao, nomeDe, progCards, rotuloRef, blocoTexto, itemFeed,
+  render, aviso, abrir, fechar, erroForm, abrirQuem, abrirCheckin, abrirNovaAcao, conectar
+};
+$('#sair-btn')?.addEventListener('click', () => window.PM_API && window.PM_API.sair());
+})();
