@@ -1,0 +1,1226 @@
+[
+ {
+  "id": "A01-Ano",
+  "meta_id": "A01",
+  "periodo": "Ano",
+  "acao": "Acompanhamento semanal da estratégia e do pipeline comercial, com ações corretivas para as metas trimestrais e anual.",
+  "status": "Em andamento",
+  "ordem": 1
+ },
+ {
+  "id": "A02-Ano",
+  "meta_id": "A02",
+  "periodo": "Ano",
+  "acao": "Planos comerciais específicos para novas ofertas (Desenvolvimento, SAP e editais públicos), com metas e equipes especializadas.",
+  "status": "Em andamento",
+  "ordem": 2
+ },
+ {
+  "id": "A03-T1",
+  "meta_id": "A03",
+  "periodo": "T1",
+  "acao": "Implantar a gestão mensal de margem por cliente.",
+  "status": "Em andamento",
+  "ordem": 3
+ },
+ {
+  "id": "A04-Ano",
+  "meta_id": "A04",
+  "periodo": "Ano",
+  "acao": "Mapa de oportunidades com Comercial e Delivery nos clientes ativos e ao menos uma reunião presencial em cada um.",
+  "status": "Em andamento",
+  "ordem": 4
+ },
+ {
+  "id": "B01-T1",
+  "meta_id": "B01",
+  "periodo": "T1",
+  "acao": "Gestão mensal de margem por cliente implantada.",
+  "status": "Em andamento",
+  "ordem": 5
+ },
+ {
+  "id": "B02-T1",
+  "meta_id": "B02",
+  "periodo": "T1",
+  "acao": "Reunião trimestral de acompanhamento dos OKRs.",
+  "status": "Não iniciado",
+  "ordem": 6
+ },
+ {
+  "id": "B02-T2",
+  "meta_id": "B02",
+  "periodo": "T2",
+  "acao": "Reunião trimestral de acompanhamento dos OKRs.",
+  "status": "Não iniciado",
+  "ordem": 7
+ },
+ {
+  "id": "B02-T3",
+  "meta_id": "B02",
+  "periodo": "T3",
+  "acao": "Reunião trimestral de acompanhamento dos OKRs.",
+  "status": "Não iniciado",
+  "ordem": 8
+ },
+ {
+  "id": "B02-T4",
+  "meta_id": "B02",
+  "periodo": "T4",
+  "acao": "Reunião trimestral de acompanhamento dos OKRs.",
+  "status": "Não iniciado",
+  "ordem": 9
+ },
+ {
+  "id": "B03-Ano",
+  "meta_id": "B03",
+  "periodo": "Ano",
+  "acao": "Reuniões presenciais mensais de integração e remoção de impedimentos entre Comercial, Delivery e Marketing.",
+  "status": "Em andamento",
+  "ordem": 10
+ },
+ {
+  "id": "C01-T1",
+  "meta_id": "C01",
+  "periodo": "T1",
+  "acao": "Revisão trimestral da estratégia com a Diretoria.",
+  "status": "Não iniciado",
+  "ordem": 11
+ },
+ {
+  "id": "C01-T2",
+  "meta_id": "C01",
+  "periodo": "T2",
+  "acao": "Revisão trimestral da estratégia com a Diretoria.",
+  "status": "Não iniciado",
+  "ordem": 12
+ },
+ {
+  "id": "C01-T3",
+  "meta_id": "C01",
+  "periodo": "T3",
+  "acao": "Revisão trimestral da estratégia com a Diretoria.",
+  "status": "Não iniciado",
+  "ordem": 13
+ },
+ {
+  "id": "C01-T4",
+  "meta_id": "C01",
+  "periodo": "T4",
+  "acao": "Revisão trimestral da estratégia com a Diretoria.",
+  "status": "Não iniciado",
+  "ordem": 14
+ },
+ {
+  "id": "C02-T1",
+  "meta_id": "C02",
+  "periodo": "T1",
+  "acao": "Acompanhar os indicadores, orientar ações e propor melhorias.",
+  "status": "Não iniciado",
+  "ordem": 15
+ },
+ {
+  "id": "C02-T2",
+  "meta_id": "C02",
+  "periodo": "T2",
+  "acao": "Avaliação trimestral dos indicadores corporativos.",
+  "status": "Não iniciado",
+  "ordem": 16
+ },
+ {
+  "id": "C02-T3",
+  "meta_id": "C02",
+  "periodo": "T3",
+  "acao": "Avaliação trimestral dos indicadores corporativos.",
+  "status": "Não iniciado",
+  "ordem": 17
+ },
+ {
+  "id": "C02-T4",
+  "meta_id": "C02",
+  "periodo": "T4",
+  "acao": "Avaliação trimestral dos indicadores corporativos.",
+  "status": "Não iniciado",
+  "ordem": 18
+ },
+ {
+  "id": "C04-T1",
+  "meta_id": "C04",
+  "periodo": "T1",
+  "acao": "Rever os processos financeiros para eliminar a pessoalidade.",
+  "status": "Não iniciado",
+  "ordem": 19
+ },
+ {
+  "id": "C04-T2",
+  "meta_id": "C04",
+  "periodo": "T2",
+  "acao": "Concluir a revisão dos processos financeiros.",
+  "status": "Não iniciado",
+  "ordem": 20
+ },
+ {
+  "id": "C05-T1",
+  "meta_id": "C05",
+  "periodo": "T1",
+  "acao": "Concluir a conversão do SisAudi atual para a Web.",
+  "status": "Não iniciado",
+  "ordem": 21
+ },
+ {
+  "id": "C06-T2",
+  "meta_id": "C06",
+  "periodo": "T2",
+  "acao": "Transformar o SisAudi Web em produto de mercado (início).",
+  "status": "Não iniciado",
+  "ordem": 22
+ },
+ {
+  "id": "C06-T3",
+  "meta_id": "C06",
+  "periodo": "T3",
+  "acao": "Transformar o SisAudi Web em produto de mercado (conclusão).",
+  "status": "Não iniciado",
+  "ordem": 23
+ },
+ {
+  "id": "C07-T4",
+  "meta_id": "C07",
+  "periodo": "T4",
+  "acao": "Iniciar a oferta do SisAudi Web ao mercado.",
+  "status": "Não iniciado",
+  "ordem": 24
+ },
+ {
+  "id": "D01-T1",
+  "meta_id": "D01",
+  "periodo": "T1",
+  "acao": "Formalizar papéis, responsabilidades, processos, carteira e modelo de atuação dos gerentes comerciais (fases 1 e 2).",
+  "status": "Não iniciado",
+  "ordem": 25,
+  "responsavel": "Consultoria, CEO e gerentes comerciais"
+ },
+ {
+  "id": "D02-T1",
+  "meta_id": "D02",
+  "periodo": "T1",
+  "acao": "Consolidar o planejamento 2027 e desdobrar os objetivos em planos de ação.",
+  "status": "Não iniciado",
+  "ordem": 26,
+  "responsavel": "Consultoria e CEO"
+ },
+ {
+  "id": "D02-Ano",
+  "meta_id": "D02",
+  "periodo": "Ano",
+  "acao": "Acompanhar a execução dos planos junto às lideranças.",
+  "status": "Não iniciado",
+  "ordem": 27,
+  "responsavel": "Consultoria e CEO"
+ },
+ {
+  "id": "D03-T1",
+  "meta_id": "D03",
+  "periodo": "T1",
+  "acao": "Validar metas e indicadores com os responsáveis e definir rotina e ferramenta de acompanhamento.",
+  "status": "Não iniciado",
+  "ordem": 28,
+  "responsavel": "Consultoria e gestores"
+ },
+ {
+  "id": "D03-T2",
+  "meta_id": "D03",
+  "periodo": "T2",
+  "acao": "Monitorar os OKRs da área e corporativos.",
+  "status": "Não iniciado",
+  "ordem": 29,
+  "responsavel": "Consultoria e gestores"
+ },
+ {
+  "id": "D03-T3",
+  "meta_id": "D03",
+  "periodo": "T3",
+  "acao": "Monitorar os OKRs da área e corporativos.",
+  "status": "Não iniciado",
+  "ordem": 30,
+  "responsavel": "Consultoria e gestores"
+ },
+ {
+  "id": "D03-T4",
+  "meta_id": "D03",
+  "periodo": "T4",
+  "acao": "Monitorar os OKRs da área e corporativos.",
+  "status": "Não iniciado",
+  "ordem": 31,
+  "responsavel": "Consultoria e gestores"
+ },
+ {
+  "id": "D04-Ano",
+  "meta_id": "D04",
+  "periodo": "Ano",
+  "acao": "Reuniões mensais com o CEO sobre resultados, prioridades, riscos e decisões.",
+  "status": "Não iniciado",
+  "ordem": 32
+ },
+ {
+  "id": "D05-Ano",
+  "meta_id": "D05",
+  "periodo": "Ano",
+  "acao": "Reuniões semanais com os gerentes comerciais: pipeline, oportunidades, propostas e conversões.",
+  "status": "Não iniciado",
+  "ordem": 33
+ },
+ {
+  "id": "D06-T1",
+  "meta_id": "D06",
+  "periodo": "T1",
+  "acao": "Análise trimestral dos resultados estratégicos.",
+  "status": "Não iniciado",
+  "ordem": 34,
+  "responsavel": "Consultoria, CEO e gestores"
+ },
+ {
+  "id": "D06-T2",
+  "meta_id": "D06",
+  "periodo": "T2",
+  "acao": "Análise trimestral dos resultados estratégicos.",
+  "status": "Não iniciado",
+  "ordem": 35,
+  "responsavel": "Consultoria, CEO e gestores"
+ },
+ {
+  "id": "D06-T3",
+  "meta_id": "D06",
+  "periodo": "T3",
+  "acao": "Análise trimestral dos resultados estratégicos.",
+  "status": "Não iniciado",
+  "ordem": 36,
+  "responsavel": "Consultoria, CEO e gestores"
+ },
+ {
+  "id": "D06-T4",
+  "meta_id": "D06",
+  "periodo": "T4",
+  "acao": "Análise trimestral dos resultados estratégicos.",
+  "status": "Não iniciado",
+  "ordem": 37,
+  "responsavel": "Consultoria, CEO e gestores"
+ },
+ {
+  "id": "D07-T1",
+  "meta_id": "D07",
+  "periodo": "T1",
+  "acao": "Definir ações corretivas para os desvios do trimestre e acompanhar a implementação.",
+  "status": "Não iniciado",
+  "ordem": 38,
+  "responsavel": "Consultoria, CEO e gestores"
+ },
+ {
+  "id": "D07-T2",
+  "meta_id": "D07",
+  "periodo": "T2",
+  "acao": "Definir ações corretivas para os desvios do trimestre e acompanhar a implementação.",
+  "status": "Não iniciado",
+  "ordem": 39,
+  "responsavel": "Consultoria, CEO e gestores"
+ },
+ {
+  "id": "D07-T3",
+  "meta_id": "D07",
+  "periodo": "T3",
+  "acao": "Definir ações corretivas para os desvios do trimestre e acompanhar a implementação.",
+  "status": "Não iniciado",
+  "ordem": 40,
+  "responsavel": "Consultoria, CEO e gestores"
+ },
+ {
+  "id": "D07-T4",
+  "meta_id": "D07",
+  "periodo": "T4",
+  "acao": "Definir ações corretivas para os desvios do trimestre e acompanhar a implementação.",
+  "status": "Não iniciado",
+  "ordem": 41,
+  "responsavel": "Consultoria, CEO e gestores"
+ },
+ {
+  "id": "D08-Ano",
+  "meta_id": "D08",
+  "periodo": "Ano",
+  "acao": "Padronizar o funil, definir critérios de atualização e acompanhar a qualidade dos registros no CRM.",
+  "status": "Não iniciado",
+  "ordem": 42,
+  "responsavel": "Consultoria, Comercial, SDR e Backoffice"
+ },
+ {
+  "id": "D09-Ano",
+  "meta_id": "D09",
+  "periodo": "Ano",
+  "acao": "Monitorar mensalmente a cobertura do pipeline.",
+  "status": "Não iniciado",
+  "ordem": 43,
+  "responsavel": "Consultoria, Comercial, SDR e Backoffice"
+ },
+ {
+  "id": "D10-Ano",
+  "meta_id": "D10",
+  "periodo": "Ano",
+  "acao": "Monitorar mensalmente a precisão do forecast.",
+  "status": "Não iniciado",
+  "ordem": 44,
+  "responsavel": "Consultoria, Comercial, SDR e Backoffice"
+ },
+ {
+  "id": "E01-T1",
+  "meta_id": "E01",
+  "periodo": "T1",
+  "acao": "Campanhas de QA SAP, Squads e Desenvolvimento e ações para contas de grande porte, gerando volume para não depender de um único caso.",
+  "status": "Em andamento",
+  "ordem": 45.0,
+  "alvo": 750000,
+  "unidade": "R$"
+ },
+ {
+  "id": "E01-T2",
+  "meta_id": "E01",
+  "periodo": "T2",
+  "acao": "Gerar pipeline com campanhas dos serviços prioritários: QA SAP, Squads e Desenvolvimento.",
+  "status": "Em andamento",
+  "ordem": 45.1,
+  "alvo": 750000,
+  "unidade": "R$"
+ },
+ {
+  "id": "E01-T3",
+  "meta_id": "E01",
+  "periodo": "T3",
+  "acao": "Gerar pipeline com campanhas dos serviços prioritários: QA SAP, Squads e Desenvolvimento.",
+  "status": "Em andamento",
+  "ordem": 45.2,
+  "alvo": 750000,
+  "unidade": "R$"
+ },
+ {
+  "id": "E01-T4",
+  "meta_id": "E01",
+  "periodo": "T4",
+  "acao": "Gerar pipeline com campanhas dos serviços prioritários: QA SAP, Squads e Desenvolvimento.",
+  "status": "Em andamento",
+  "ordem": 45.3,
+  "alvo": 750000,
+  "unidade": "R$"
+ },
+ {
+  "id": "E02-T1",
+  "meta_id": "E02",
+  "periodo": "T1",
+  "acao": "Testes de campanha por serviço e em IA; medir o custo por lead e propor verba extra de mídia (R$ 10 a 16 mil/mês).",
+  "status": "Em andamento",
+  "ordem": 46.0,
+  "alvo": 60
+ },
+ {
+  "id": "E02-T2",
+  "meta_id": "E02",
+  "periodo": "T2",
+  "acao": "Captar MQLs via Google Ads, site e redes sociais.",
+  "status": "Em andamento",
+  "ordem": 46.1,
+  "alvo": 60
+ },
+ {
+  "id": "E02-T3",
+  "meta_id": "E02",
+  "periodo": "T3",
+  "acao": "Captar MQLs via Google Ads, site e redes sociais.",
+  "status": "Em andamento",
+  "ordem": 46.2,
+  "alvo": 60
+ },
+ {
+  "id": "E02-T4",
+  "meta_id": "E02",
+  "periodo": "T4",
+  "acao": "Captar MQLs via Google Ads, site e redes sociais.",
+  "status": "Em andamento",
+  "ordem": 46.3,
+  "alvo": 60
+ },
+ {
+  "id": "E03-T1",
+  "meta_id": "E03",
+  "periodo": "T1",
+  "acao": "Definir com o Comercial o critério MQL → SQL e qualificar os leads do trimestre.",
+  "status": "Em andamento",
+  "ordem": 47.0,
+  "alvo": 30
+ },
+ {
+  "id": "E03-T2",
+  "meta_id": "E03",
+  "periodo": "T2",
+  "acao": "Qualificar SQLs com o Comercial.",
+  "status": "Em andamento",
+  "ordem": 47.1,
+  "alvo": 30
+ },
+ {
+  "id": "E03-T3",
+  "meta_id": "E03",
+  "periodo": "T3",
+  "acao": "Qualificar SQLs com o Comercial.",
+  "status": "Em andamento",
+  "ordem": 47.2,
+  "alvo": 30
+ },
+ {
+  "id": "E03-T4",
+  "meta_id": "E03",
+  "periodo": "T4",
+  "acao": "Qualificar SQLs com o Comercial.",
+  "status": "Em andamento",
+  "ordem": 47.3,
+  "alvo": 30
+ },
+ {
+  "id": "E04-T1",
+  "meta_id": "E04",
+  "periodo": "T1",
+  "acao": "Produzir e publicar 2 vídeos técnicos por mês.",
+  "status": "Em andamento",
+  "ordem": 48,
+  "alvo": 6
+ },
+ {
+  "id": "E04-T2",
+  "meta_id": "E04",
+  "periodo": "T2",
+  "acao": "Produzir e publicar 2 vídeos técnicos por mês.",
+  "status": "Em andamento",
+  "ordem": 49,
+  "alvo": 6
+ },
+ {
+  "id": "E04-T3",
+  "meta_id": "E04",
+  "periodo": "T3",
+  "acao": "Produzir e publicar 2 vídeos técnicos por mês.",
+  "status": "Em andamento",
+  "ordem": 50,
+  "alvo": 6
+ },
+ {
+  "id": "E04-T4",
+  "meta_id": "E04",
+  "periodo": "T4",
+  "acao": "Produzir e publicar 2 vídeos técnicos por mês.",
+  "status": "Em andamento",
+  "ordem": 51,
+  "alvo": 6
+ },
+ {
+  "id": "E05-T1",
+  "meta_id": "E05",
+  "periodo": "T1",
+  "acao": "Produzir e publicar 1 case de sucesso por mês.",
+  "status": "Em andamento",
+  "ordem": 52,
+  "alvo": 3
+ },
+ {
+  "id": "E05-T2",
+  "meta_id": "E05",
+  "periodo": "T2",
+  "acao": "Produzir e publicar 1 case de sucesso por mês.",
+  "status": "Em andamento",
+  "ordem": 53,
+  "alvo": 3
+ },
+ {
+  "id": "E05-T3",
+  "meta_id": "E05",
+  "periodo": "T3",
+  "acao": "Produzir e publicar 1 case de sucesso por mês.",
+  "status": "Em andamento",
+  "ordem": 54,
+  "alvo": 3
+ },
+ {
+  "id": "E05-T4",
+  "meta_id": "E05",
+  "periodo": "T4",
+  "acao": "Produzir e publicar 1 case de sucesso por mês.",
+  "status": "Em andamento",
+  "ordem": 55,
+  "alvo": 3
+ },
+ {
+  "id": "E06-T1",
+  "meta_id": "E06",
+  "periodo": "T1",
+  "acao": "Webinars de fevereiro e março com especialistas da Auditeste.",
+  "status": "Em andamento",
+  "ordem": 56.0,
+  "alvo": 2
+ },
+ {
+  "id": "E06-T2",
+  "meta_id": "E06",
+  "periodo": "T2",
+  "acao": "Realizar webinars e episódios de podcast com especialistas da Auditeste.",
+  "status": "Em andamento",
+  "ordem": 56.1,
+  "alvo": 1
+ },
+ {
+  "id": "E06-T3",
+  "meta_id": "E06",
+  "periodo": "T3",
+  "acao": "Realizar webinars e episódios de podcast com especialistas da Auditeste.",
+  "status": "Em andamento",
+  "ordem": 56.2,
+  "alvo": 2
+ },
+ {
+  "id": "E06-T4",
+  "meta_id": "E06",
+  "periodo": "T4",
+  "acao": "Realizar webinars e episódios de podcast com especialistas da Auditeste.",
+  "status": "Em andamento",
+  "ordem": 56.3,
+  "alvo": 1
+ },
+ {
+  "id": "F1-T1",
+  "meta_id": "F1",
+  "periodo": "T1",
+  "acao": "Fechar o pipeline ativo: Copa Energia, DASA, Obramax, Della Volpe, Bauducco; via SDR/Mkt: MBRF, Heineken, Instituto Unibanco; base: SPIC.",
+  "status": "Em andamento",
+  "ordem": 59,
+  "alvo": 800000,
+  "unidade": "R$"
+ },
+ {
+  "id": "F1-T2",
+  "meta_id": "F1",
+  "periodo": "T2",
+  "acao": "Diagnósticos e negociações em contas Enterprise: Klabin, Poupex, Eurofarma, Fiserv e Porto.",
+  "status": "Em andamento",
+  "ordem": 60,
+  "alvo": 800000,
+  "unidade": "R$"
+ },
+ {
+  "id": "F1-T3",
+  "meta_id": "F1",
+  "periodo": "T3",
+  "acao": "Acelerar fechamentos de meio de ano e expandir escopos de alocação e squads.",
+  "status": "Em andamento",
+  "ordem": 61,
+  "alvo": 700000,
+  "unidade": "R$"
+ },
+ {
+  "id": "F1-T4",
+  "meta_id": "F1",
+  "periodo": "T4",
+  "acao": "Converter propostas de fim de ano e estruturar o pipeline inicial de 2028.",
+  "status": "Em andamento",
+  "ordem": 62,
+  "alvo": 700000,
+  "unidade": "R$"
+ },
+ {
+  "id": "F2-T1",
+  "meta_id": "F2",
+  "periodo": "T1",
+  "acao": "Diagnósticos, visitas e negociação para converter novas logos do pipeline ativo.",
+  "status": "Em andamento",
+  "ordem": 63
+ },
+ {
+  "id": "F2-Ano",
+  "meta_id": "F2",
+  "periodo": "Ano",
+  "acao": "Reativar ex-clientes (Porto, Samsung, Grendene, Libbs, Vidalink e Shift) e prospectar contas Enterprise.",
+  "status": "Em andamento",
+  "ordem": 64
+ },
+ {
+  "id": "F3-T1",
+  "meta_id": "F3",
+  "periodo": "T1",
+  "acao": "Propostas técnicas e comerciais com a Governança Técnica e Pré-Vendas.",
+  "status": "Em andamento",
+  "ordem": 65,
+  "alvo": 5
+ },
+ {
+  "id": "F3-T2",
+  "meta_id": "F3",
+  "periodo": "T2",
+  "acao": "Propostas técnicas e comerciais com a Governança Técnica e Pré-Vendas.",
+  "status": "Em andamento",
+  "ordem": 66,
+  "alvo": 5
+ },
+ {
+  "id": "F3-T3",
+  "meta_id": "F3",
+  "periodo": "T3",
+  "acao": "Propostas técnicas e comerciais com a Governança Técnica e Pré-Vendas.",
+  "status": "Em andamento",
+  "ordem": 67,
+  "alvo": 5
+ },
+ {
+  "id": "F3-T4",
+  "meta_id": "F3",
+  "periodo": "T4",
+  "acao": "Propostas técnicas e comerciais com a Governança Técnica e Pré-Vendas.",
+  "status": "Em andamento",
+  "ordem": 68,
+  "alvo": 5
+ },
+ {
+  "id": "F4-Ano",
+  "meta_id": "F4",
+  "periodo": "Ano",
+  "acao": "Qualificação conjunta com SDR/Mkt (ex.: Heineken, Instituto Unibanco) e cadência outbound em contas Enterprise.",
+  "status": "Em andamento",
+  "ordem": 69
+ },
+ {
+  "id": "F5-T1",
+  "meta_id": "F5",
+  "periodo": "T1",
+  "acao": "Diagnóstico e proposta técnica SAP em Copa Energia, Obramax, Della Volpe, Bauducco, Heineken, MBRF e DASA.",
+  "status": "Em andamento",
+  "ordem": 70
+ },
+ {
+  "id": "G1-Ano",
+  "meta_id": "G1",
+  "periodo": "Ano",
+  "acao": "Explorar clientes do relacionamento e da base, com expansão em QA tradicional e QA SAP.",
+  "status": "Em andamento",
+  "ordem": 71
+ },
+ {
+  "id": "G2-Ano",
+  "meta_id": "G2",
+  "periodo": "Ano",
+  "acao": "Prospectar via LinkedIn, ferramentas de prospecção e indicações de parceiros (QA, QA SAP e setor público).",
+  "status": "Em andamento",
+  "ordem": 72
+ },
+ {
+  "id": "G3-Ano",
+  "meta_id": "G3",
+  "periodo": "Ano",
+  "acao": "Reuniões de diagnóstico e emissão de propostas com apoio da Governança Técnica.",
+  "status": "Em andamento",
+  "ordem": 73
+ },
+ {
+  "id": "G4-Ano",
+  "meta_id": "G4",
+  "periodo": "Ano",
+  "acao": "Prospecção ativa, relacionamento, LinkedIn e CRM, alinhados com SDR e Marketing.",
+  "status": "Em andamento",
+  "ordem": 74
+ },
+ {
+  "id": "G5-Ano",
+  "meta_id": "G5",
+  "periodo": "Ano",
+  "acao": "Estruturar a parceria com a dataInfo e participar de licitações aderentes ao portfólio.",
+  "status": "Em andamento",
+  "ordem": 75
+ },
+ {
+  "id": "H1-T3",
+  "meta_id": "H1",
+  "periodo": "T3",
+  "acao": "Gerir o pipeline semanalmente e negociar o portfólio de forma consultiva.",
+  "status": "Em andamento",
+  "ordem": 76
+ },
+ {
+  "id": "H2-T2",
+  "meta_id": "H2",
+  "periodo": "T2",
+  "acao": "Prospectar contas estratégicas e conduzir homologações.",
+  "status": "Em andamento",
+  "ordem": 77
+ },
+ {
+  "id": "H3-T2",
+  "meta_id": "H3",
+  "periodo": "T2",
+  "acao": "Mapear demandas e elaborar propostas direcionadas.",
+  "status": "Em andamento",
+  "ordem": 78
+ },
+ {
+  "id": "H4-T1",
+  "meta_id": "H4",
+  "periodo": "T1",
+  "acao": "Atuar em conjunto com SDR e Marketing.",
+  "status": "Não iniciado",
+  "ordem": 79
+ },
+ {
+  "id": "H5-T2",
+  "meta_id": "H5",
+  "periodo": "T2",
+  "acao": "Identificar projetos de desenvolvimento e transformação digital.",
+  "status": "Em andamento",
+  "ordem": 80
+ },
+ {
+  "id": "I1-Ano",
+  "meta_id": "I1",
+  "periodo": "Ano",
+  "acao": "Mapear a base histórica, retomar ex-clientes, campanhas segmentadas e apoio ao Comercial.",
+  "status": "Em andamento",
+  "ordem": 81
+ },
+ {
+  "id": "J1-Ano",
+  "meta_id": "J1",
+  "periodo": "Ano",
+  "acao": "Mapear a base histórica, retomar ex-clientes, campanhas segmentadas e apoio ao Comercial.",
+  "status": "Em andamento",
+  "ordem": 82
+ },
+ {
+  "id": "I2-Ano",
+  "meta_id": "I2",
+  "periodo": "Ano",
+  "acao": "Agilizar demandas e reposições, aumentar a assertividade na seleção e reduzir a rotatividade.",
+  "status": "Em andamento",
+  "ordem": 83
+ },
+ {
+  "id": "J2-Ano",
+  "meta_id": "J2",
+  "periodo": "Ano",
+  "acao": "Agilizar demandas e reposições, aumentar a assertividade na seleção e reduzir a rotatividade.",
+  "status": "Em andamento",
+  "ordem": 84
+ },
+ {
+  "id": "K1-T1",
+  "meta_id": "K1",
+  "periodo": "T1",
+  "acao": "Visitas presenciais trimestrais aos clientes da base e capacitação dos profissionais.",
+  "status": "Não iniciado",
+  "ordem": 85,
+  "responsavel": "Delivery, Governança, RH e Marketing"
+ },
+ {
+  "id": "K1-T2",
+  "meta_id": "K1",
+  "periodo": "T2",
+  "acao": "Visitas presenciais trimestrais aos clientes da base e capacitação dos profissionais.",
+  "status": "Não iniciado",
+  "ordem": 86,
+  "responsavel": "Delivery, Governança, RH e Marketing"
+ },
+ {
+  "id": "K1-T3",
+  "meta_id": "K1",
+  "periodo": "T3",
+  "acao": "Visitas presenciais trimestrais aos clientes da base e capacitação dos profissionais.",
+  "status": "Não iniciado",
+  "ordem": 87,
+  "responsavel": "Delivery, Governança, RH e Marketing"
+ },
+ {
+  "id": "K1-T4",
+  "meta_id": "K1",
+  "periodo": "T4",
+  "acao": "Visitas presenciais trimestrais aos clientes da base e capacitação dos profissionais.",
+  "status": "Não iniciado",
+  "ordem": 88,
+  "responsavel": "Delivery, Governança, RH e Marketing"
+ },
+ {
+  "id": "K1-Ano",
+  "meta_id": "K1",
+  "periodo": "Ano",
+  "acao": "Manter o calendário de renovações atualizado e mitigar riscos de perda.",
+  "status": "Em andamento",
+  "ordem": 89
+ },
+ {
+  "id": "K2-Ano",
+  "meta_id": "K2",
+  "periodo": "Ano",
+  "acao": "Agendas com gestores dos clientes, acompanhamento mensal da receita por cliente, automações no AudiHoras/SisAudi e painel gerencial.",
+  "status": "Em andamento",
+  "ordem": 90,
+  "responsavel": "Delivery, Governança e Financeiro"
+ },
+ {
+  "id": "I3-Ano",
+  "meta_id": "I3",
+  "periodo": "Ano",
+  "acao": "Integrar o Delivery às agendas comerciais e acompanhar novos clientes nos três primeiros meses.",
+  "status": "Não iniciado",
+  "ordem": 91
+ },
+ {
+  "id": "J3-Ano",
+  "meta_id": "J3",
+  "periodo": "Ano",
+  "acao": "Integrar o Delivery às agendas comerciais e acompanhar novos clientes nos três primeiros meses.",
+  "status": "Não iniciado",
+  "ordem": 92
+ },
+ {
+  "id": "L0-T1",
+  "meta_id": "L0",
+  "periodo": "T1",
+  "acao": "Concluir a contratação da Analista de RH Pleno (prazo original dez/2026).",
+  "status": "Atrasado",
+  "ordem": 93,
+  "responsavel": "Flávia / Diretoria"
+ },
+ {
+  "id": "L1-T1",
+  "meta_id": "L1",
+  "periodo": "T1",
+  "acao": "Revisar processos, retomar atividades pausadas e organizar controles de NR-1, ESG, homologações, avaliações e endomarketing.",
+  "status": "Não iniciado",
+  "ordem": 94
+ },
+ {
+  "id": "L1-T2",
+  "meta_id": "L1",
+  "periodo": "T2",
+  "acao": "Consolidar os processos revisados e identificar oportunidades de automação.",
+  "status": "Não iniciado",
+  "ordem": 95
+ },
+ {
+  "id": "L2-T1",
+  "meta_id": "L2",
+  "periodo": "T1",
+  "acao": "Definir critérios de classificação e implantar o acompanhamento mensal dos desligamentos.",
+  "status": "Não iniciado",
+  "ordem": 96
+ },
+ {
+  "id": "L2-T2",
+  "meta_id": "L2",
+  "periodo": "T2",
+  "acao": "Analisar causas, propor ações preventivas e avaliar a meta de 10%.",
+  "status": "Não iniciado",
+  "ordem": 97
+ },
+ {
+  "id": "L3-T1",
+  "meta_id": "L3",
+  "periodo": "T1",
+  "acao": "Estruturar o atendimento às demandas do Comercial, Gestão de Contas e demais áreas.",
+  "status": "Não iniciado",
+  "ordem": 98
+ },
+ {
+  "id": "L3-T2",
+  "meta_id": "L3",
+  "periodo": "T2",
+  "acao": "Consolidar as demandas atendidas e melhorar o suporte às áreas.",
+  "status": "Não iniciado",
+  "ordem": 99
+ },
+ {
+  "id": "L4-T1",
+  "meta_id": "L4",
+  "periodo": "T1",
+  "acao": "Retomar o acompanhamento dos profissionais e levantar benefícios e parcerias.",
+  "status": "Não iniciado",
+  "ordem": 100
+ },
+ {
+  "id": "L4-T2",
+  "meta_id": "L4",
+  "periodo": "T2",
+  "acao": "Estruturar o programa e iniciar as ações priorizadas.",
+  "status": "Não iniciado",
+  "ordem": 101
+ },
+ {
+  "id": "L5-T1",
+  "meta_id": "L5",
+  "periodo": "T1",
+  "acao": "Mapear demandas e competências internas com a Governança e avaliar plataformas de recrutamento.",
+  "status": "Não iniciado",
+  "ordem": 102
+ },
+ {
+  "id": "L5-T2",
+  "meta_id": "L5",
+  "periodo": "T2",
+  "acao": "Definir critérios de classificação e iniciar a estruturação dos bancos.",
+  "status": "Não iniciado",
+  "ordem": 103
+ },
+ {
+  "id": "L6-T1",
+  "meta_id": "L6",
+  "periodo": "T1",
+  "acao": "Revisar o fluxo das vagas e estruturar controles para medir os prazos de cada etapa.",
+  "status": "Não iniciado",
+  "ordem": 104
+ },
+ {
+  "id": "L6-T2",
+  "meta_id": "L6",
+  "periodo": "T2",
+  "acao": "Definir critérios de medição por perfil e iniciar o acompanhamento do SLA.",
+  "status": "Não iniciado",
+  "ordem": 105
+ },
+ {
+  "id": "M1-T1",
+  "meta_id": "M1",
+  "periodo": "T1",
+  "acao": "Levantar requisitos e avaliar com a Governança a evolução do Welcome para medir prazos de contratação.",
+  "status": "Não iniciado",
+  "ordem": 106
+ },
+ {
+  "id": "M1-T2",
+  "meta_id": "M1",
+  "periodo": "T2",
+  "acao": "Testar o controle e gerar os primeiros relatórios por etapa e localidade.",
+  "status": "Não iniciado",
+  "ordem": 107
+ },
+ {
+  "id": "M2-T1",
+  "meta_id": "M2",
+  "periodo": "T1",
+  "acao": "Estruturar e testar o registro das demandas, por assunto e motivo.",
+  "status": "Não iniciado",
+  "ordem": 108
+ },
+ {
+  "id": "M2-T2",
+  "meta_id": "M2",
+  "periodo": "T2",
+  "acao": "Consolidar as demandas recorrentes para apoiar as ações de retenção.",
+  "status": "Não iniciado",
+  "ordem": 109
+ },
+ {
+  "id": "M3-T1",
+  "meta_id": "M3",
+  "periodo": "T1",
+  "acao": "Testes, homologação e implantação do Welcome.",
+  "status": "Em andamento",
+  "ordem": 110
+ },
+ {
+  "id": "M3-T2",
+  "meta_id": "M3",
+  "periodo": "T2",
+  "acao": "Avaliar os ganhos do Welcome e testar autoatendimento para CLTs e PJs.",
+  "status": "Não iniciado",
+  "ordem": 111
+ },
+ {
+  "id": "N1-T1",
+  "meta_id": "N1",
+  "periodo": "T1",
+  "acao": "Iniciar a consultoria, diagnosticar os processos e iniciar a capacitação da equipe.",
+  "status": "Não iniciado",
+  "ordem": 112
+ },
+ {
+  "id": "N1-T2",
+  "meta_id": "N1",
+  "periodo": "T2",
+  "acao": "Consolidar os procedimentos e avaliar a autonomia da equipe.",
+  "status": "Não iniciado",
+  "ordem": 113
+ },
+ {
+  "id": "N2-T1",
+  "meta_id": "N2",
+  "periodo": "T1",
+  "acao": "Mapear e priorizar melhorias, definir prazos com as áreas e medir o retrabalho atual.",
+  "status": "Em andamento",
+  "ordem": 114
+ },
+ {
+  "id": "N2-T2",
+  "meta_id": "N2",
+  "periodo": "T2",
+  "acao": "Testar as melhorias e medir ganhos e redução de retrabalho.",
+  "status": "Não iniciado",
+  "ordem": 115
+ },
+ {
+  "id": "N3-T1",
+  "meta_id": "N3",
+  "periodo": "T1",
+  "acao": "Regularizar lançamentos pendentes e estruturar a rotina diária.",
+  "status": "Em andamento",
+  "ordem": 116
+ },
+ {
+  "id": "N3-T2",
+  "meta_id": "N3",
+  "periodo": "T2",
+  "acao": "Implantar e acompanhar o prazo D+1.",
+  "status": "Não iniciado",
+  "ordem": 117
+ },
+ {
+  "id": "N4-T1",
+  "meta_id": "N4",
+  "periodo": "T1",
+  "acao": "Definir os procedimentos de conciliação e iniciar a capacitação.",
+  "status": "Não iniciado",
+  "ordem": 118
+ },
+ {
+  "id": "N4-T2",
+  "meta_id": "N4",
+  "periodo": "T2",
+  "acao": "Implantar as conciliações e medir prazos, visando D+1 no 2º semestre.",
+  "status": "Não iniciado",
+  "ordem": 119
+ },
+ {
+  "id": "N5-T1",
+  "meta_id": "N5",
+  "periodo": "T1",
+  "acao": "Mapear as etapas do fechamento e medir os prazos atuais.",
+  "status": "Não iniciado",
+  "ordem": 120
+ },
+ {
+  "id": "N5-T2",
+  "meta_id": "N5",
+  "periodo": "T2",
+  "acao": "Testar o fechamento até o 10º dia útil.",
+  "status": "Não iniciado",
+  "ordem": 121
+ },
+ {
+  "id": "N6-T1",
+  "meta_id": "N6",
+  "periodo": "T1",
+  "acao": "Analisar os critérios de cálculo e validar as informações do EBITDA.",
+  "status": "Em andamento",
+  "ordem": 122
+ },
+ {
+  "id": "N6-T2",
+  "meta_id": "N6",
+  "periodo": "T2",
+  "acao": "Validar a apuração mensal e testar o prazo do 15º dia útil.",
+  "status": "Não iniciado",
+  "ordem": 123
+ },
+ {
+  "id": "N7-T1",
+  "meta_id": "N7",
+  "periodo": "T1",
+  "acao": "Revisar os indicadores e definir o conteúdo mínimo, fontes e critérios do dashboard.",
+  "status": "Em andamento",
+  "ordem": 124
+ },
+ {
+  "id": "N7-T2",
+  "meta_id": "N7",
+  "periodo": "T2",
+  "acao": "Validar o conteúdo e testar o prazo de entrega à Diretoria.",
+  "status": "Não iniciado",
+  "ordem": 125
+ },
+ {
+  "id": "N8-T1",
+  "meta_id": "N8",
+  "periodo": "T1",
+  "acao": "Diagnosticar a composição dos custos e os critérios de apropriação.",
+  "status": "Não iniciado",
+  "ordem": 126
+ },
+ {
+  "id": "N8-T2",
+  "meta_id": "N8",
+  "periodo": "T2",
+  "acao": "Validar a classificação, consolidar a base semestral e avaliar reduções.",
+  "status": "Não iniciado",
+  "ordem": 127
+ },
+ {
+  "id": "N9-T1",
+  "meta_id": "N9",
+  "periodo": "T1",
+  "acao": "Levantar requisitos, ferramentas e informações das áreas para a projeção.",
+  "status": "Não iniciado",
+  "ordem": 128
+ },
+ {
+  "id": "N9-T2",
+  "meta_id": "N9",
+  "periodo": "T2",
+  "acao": "Estruturar a metodologia e testar a projeção de 3 meses.",
+  "status": "Não iniciado",
+  "ordem": 129
+ },
+ {
+  "id": "E07-T1",
+  "meta_id": "E07",
+  "periodo": "T1",
+  "acao": "Campanhas-teste para as novas linhas de serviço (SAP e ecossistema de produtos) para saber onde investir a partir do 2º tri.",
+  "status": "Em andamento",
+  "ordem": 56.8
+ },
+ {
+  "id": "E07-Ano",
+  "meta_id": "E07",
+  "periodo": "Ano",
+  "acao": "Estruturar o posicionamento e as campanhas de lançamento das novas linhas, posicionando a Auditeste em soluções de tecnologia.",
+  "status": "Em andamento",
+  "ordem": 56.809999999999995
+ },
+ {
+  "id": "E08-T1",
+  "meta_id": "E08",
+  "periodo": "T1",
+  "acao": "Preparação: mapear eventos, submeter palestras e planejar o jantar do 2º tri.",
+  "status": "Em andamento",
+  "ordem": 56.82
+ },
+ {
+  "id": "E08-T2",
+  "meta_id": "E08",
+  "periodo": "T2",
+  "acao": "Jantar com clientes e prospects e palestras em eventos.",
+  "status": "Não iniciado",
+  "ordem": 56.83
+ },
+ {
+  "id": "E08-T3",
+  "meta_id": "E08",
+  "periodo": "T3",
+  "acao": "Palestras em eventos.",
+  "status": "Não iniciado",
+  "ordem": 56.839999999999996
+ },
+ {
+  "id": "E08-T4",
+  "meta_id": "E08",
+  "periodo": "T4",
+  "acao": "Jantar com clientes e prospects e palestras em eventos.",
+  "status": "Não iniciado",
+  "ordem": 56.849999999999994
+ }
+]

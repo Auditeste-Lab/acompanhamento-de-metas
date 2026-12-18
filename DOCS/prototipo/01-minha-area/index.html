@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minha área · Acompanhamento de metas · Auditeste</title>
+<link rel="stylesheet" href="../shared/marca.css">
+<link rel="stylesheet" href="../shared/estilo.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <span class="pm-logo" role="img" aria-label="Auditeste"></span>
+    <nav class="nav" aria-label="Telas">
+      <div class="seg" role="navigation" aria-label="Telas">
+        <a class="seg-b" href="../02-visao-geral/index.html">Visão geral</a>
+        <a class="seg-b" href="../01-minha-area/index.html" aria-current="page">Minha área</a>
+      </div>
+      <button type="button" class="me" id="me-btn" aria-label="Escolher quem você é"><span class="av" id="me-av">?</span><span class="nm" id="me-nm">Quem é você?</span></button>
+    </nav>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</header>
+
+<main>
+<div id="tela-minha">
+  <section class="hero band">
+    <div class="wrap">
+      <p class="eyebrow">Minha área</p>
+      <h1 id="mh-t">Olá</h1>
+      <div class="prog">
+        <div id="mh-ano"></div>
+        <div class="prog-tri" id="mh-tri"></div>
+      </div>
+    </div>
+  </section>
+  <section class="light band">
+    <div class="wrap" id="mh-corpo"></div>
+  </section>
+</div>
+
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span class="pm-logo" role="img" aria-label="Auditeste" style="width:120px"></span>
+    <p>Fontes: Planejamento Estratégico 2027 e Governança 2027 · Convenção de Líderes. Ano: avanço médio das metas. Trimestre: avanço médio das ações previstas no período (concluída = 100%; com meta numérica, realizado ÷ meta).</p>
+  </div>
+</footer>
+
+<!-- quem é você -->
+<dialog class="dlg" id="dlg-quem" aria-labelledby="quem-t">
+  <form class="card" id="form-quem" method="dialog" novalidate>
+    <div><h2 id="quem-t">Quem é você?</h2>
+      <p class="sub">Escolha seu nome para ver suas metas e registrar o andamento delas. Você só precisa fazer isso uma vez.</p></div>
+    <div class="fg"><label for="quem-sel">Seu nome</label><select id="quem-sel"></select></div>
+    <p class="err" id="quem-err" hidden>Não foi possível salvar. Verifique se você tem acesso de contribuidor ao painel.</p>
+    <div class="acts">
+      <button class="btn btn-o" type="button" id="quem-cancel">Agora não</button>
+      <button class="btn btn-g" type="submit" id="quem-save">Confirmar</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- check-in -->
+<dialog class="dlg" id="dlg-ci" aria-labelledby="ci-t">
+  <form class="card" id="form-ci" novalidate>
+    <div>
+      <p class="eyebrow" style="margin-bottom:.5rem" id="ci-area">—</p>
+      <h2 id="ci-t">—</h2>
+      <p class="sub" id="ci-sub">—</p>
+    </div>
+    <p class="ro" id="ci-ro" hidden>Você pode ver o histórico, mas só o responsável por esta meta registra o andamento.</p>
+    <div id="ci-campos">
+      <div class="two">
+        <div class="fg"><label for="ci-status">Status</label><select id="ci-status"><option>Não iniciado</option><option>Em andamento</option><option>Concluído</option><option>Atrasado</option></select></div>
+        <div class="fg" id="ci-real-w"><label for="ci-real"><span id="ci-real-l">Realizado até agora</span> <small id="ci-un"></small></label><input id="ci-real" type="number" step="any" inputmode="decimal"></div>
+      </div>
+      <div class="fg" style="margin-top:.8rem"><label for="ci-feito">O que foi feito</label><textarea id="ci-feito" placeholder="Entregas, reuniões, avanços desde o último registro"></textarea></div>
+      <div class="fg" style="margin-top:.8rem"><label for="ci-prox">Próximo passo</label><textarea id="ci-prox" placeholder="O que vem a seguir e até quando"></textarea></div>
+      <div class="fg" style="margin-top:.8rem"><label for="ci-imp">Impedimentos <small>(opcional)</small></label><textarea id="ci-imp" placeholder="O que está travando e de quem depende"></textarea></div>
+    </div>
+    <p class="err" id="ci-err" hidden>Não foi salvo. Tente de novo em instantes.</p>
+    <div class="acts">
+      <button class="btn btn-o" type="button" id="ci-cancel">Fechar</button>
+      <button class="btn btn-g" type="submit" id="ci-save">Salvar check-in</button>
+    </div>
+    <div class="hist"><h4>Histórico</h4><div id="ci-hist"></div></div>
+  </form>
+</dialog>
+
+<!-- nova ação -->
+<dialog class="dlg" id="dlg-ac" aria-labelledby="ac-t">
+  <form class="card" id="form-ac" novalidate>
+    <div><p class="eyebrow" style="margin-bottom:.5rem" id="ac-meta">—</p><h2 id="ac-t">Nova ação</h2></div>
+    <div class="two">
+      <div class="fg"><label for="ac-per">Período</label><select id="ac-per"><option value="T1">1º trimestre (jan–mar)</option><option value="T2">2º trimestre (abr–jun)</option><option value="T3">3º trimestre (jul–set)</option><option value="T4">4º trimestre (out–dez)</option><option value="Ano">Ano todo (contínua)</option></select></div>
+      <div class="fg"><label for="ac-alvo">Meta do período <small>(opcional)</small></label><input id="ac-alvo" type="number" step="any" inputmode="decimal"></div>
+    </div>
+    <div class="fg"><label for="ac-txt">O que será feito</label><textarea id="ac-txt" placeholder="Descreva a ação, a entrega ou o marco"></textarea></div>
+    <p class="err" id="ac-err" hidden>Não foi salvo. Tente de novo em instantes.</p>
+    <div class="acts">
+      <button class="btn btn-o" type="button" id="ac-cancel">Cancelar</button>
+      <button class="btn btn-g" type="submit" id="ac-save">Adicionar ação</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="../shared/dados.js"></script>
+<!-- Troque api-mock.js pelo adaptador do backend real (mesma interface: ver shared/api-mock.js) -->
+<script src="../shared/api-mock.js"></script>
+<script src="../shared/core.js"></script>
+<script src="minha-area.js"></script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+[
+ {
+  "id": "ex1",
+  "ref": "a:E02-T1",
+  "tipo": "a",
+  "meta_id": "E02",
+  "status": "Em andamento",
+  "realizado": 22,
+  "feito": "Testes de Google Ads em QA SAP e IA",
+  "proximo": "Medir o custo por lead e propor verba",
+  "impedimentos": "",
+  "por": "u-leandro",
+  "nome": "Leandro Parreira",
+  "em": "2027-02-03T14:00:00Z"
+ },
+ {
+  "id": "ex2",
+  "ref": "m:F5",
+  "tipo": "m",
+  "meta_id": "F5",
+  "status": "Concluído",
+  "realizado": 2,
+  "feito": "Dois contratos de QA SAP assinados",
+  "proximo": "",
+  "impedimentos": "",
+  "por": "u-amanda",
+  "nome": "Amanda Man",
+  "em": "2027-03-20T10:00:00Z"
+ }
+]

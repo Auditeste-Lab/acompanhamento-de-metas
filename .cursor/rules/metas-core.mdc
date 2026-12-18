@@ -1,0 +1,34 @@
+---
+description: Regras permanentes do Acompanhamento de Metas — produto, arquitetura, permissões e design
+alwaysApply: true
+---
+
+# Acompanhamento de Metas 2027 — regras do projeto
+
+## O que é
+Painel interno da Auditeste para acompanhar as metas do Planejamento Estratégico 2027: cada colaborador registra o andamento das próprias metas e ações; toda a empresa vê o consolidado.
+
+## Fonte de verdade
+- `DOCS/` é a documentação oficial. Comece por `DOCS/00_START_HERE.md`.
+- Comportamento e visual: protótipo em `DOCS/prototipo/` (specs de cada tela, prints, `REGRAS-DE-NEGOCIO.md`, `dados/MODELO-DE-DADOS.md`).
+- Regras de cálculo (%, soma, status) seguem `DOCS/prototipo/REGRAS-DE-NEGOCIO.md` e `shared/core.js`; não reinventar.
+- Decisões relevantes novas → ADR em `DOCS/adr/`.
+
+## Arquitetura
+- Monorepo npm workspaces: `apps/api` (Fastify + Drizzle), `apps/web` (Vite + React), `packages/shared` (tipos, zod, regras de cálculo).
+- PostgreSQL. Deploy no Railway, projeto Governança.
+- Mesma stack do Welcome; mudar exige ADR.
+
+## Acesso e permissões (inegociável)
+- Login só via Microsoft Entra ID (SSO corporativo). Sem senha própria.
+- Todo usuário logado vê todas as metas, ações e check-ins de todas as áreas.
+- Contribuidor: registra check-in e cria/remove ações **só nas metas/ações em que é responsável** (via vínculo).
+- Administrador: o mesmo em qualquer meta; corrige vínculo de outra pessoa.
+- Permissão validada **no servidor**, não só na interface. Toda regra de escrita tem teste negativo.
+- Check-ins são imutáveis (só inclusão). Metas do PE e ações do catálogo não são removidas; só ações criadas pelo time.
+- `por` = usuário autenticado e `em` = hora do servidor; nunca confiar no cliente.
+- Secrets nunca versionados.
+
+## Processo
+- Todo commit atualiza `CHANGELOG.md` (seção `[Unreleased]`).
+- Ordem das telas: Minha área primeiro, Visão geral depois.
