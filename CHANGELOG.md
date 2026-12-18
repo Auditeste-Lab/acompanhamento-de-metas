@@ -21,7 +21,7 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 - Administrador inclui, edita e remove metas e ações e remove registros do histórico
 - Remoções guardam quem removeu e quando; o item some da tela, mas fica no banco
 - Testes de permissão no servidor, incluindo os casos negativos
-- Configuração de deploy no Railway com healthcheck em `/saude`
+- Configuração de deploy no Railway com healthcheck em `/saude`; aplicação publicada no workspace Governança com Postgres
 - Documentação inicial em `DOCS/`: ponto de partida, roadmap e decisões de stack, login e permissões
 - Decisão de acesso para o protótipo: três contas fixas (Administrador, QATeste 1, QATeste 2); o Administrador inclui, edita e remove tudo
 - Protótipo de handoff movido para `DOCS/prototipo/`

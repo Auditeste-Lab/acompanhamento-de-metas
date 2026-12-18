@@ -9,9 +9,15 @@
 | 5 | Acessos: login com usuário e senha, três contas fixas, sessão, perfis | Concluído |
 | 6 | Permissões no servidor + testes negativos | Concluído |
 | 7 | Telas Minha área e Visão geral com dados reais + gestão do administrador | Concluído |
-| 8 | Deploy no Railway (projeto Governança) com Postgres | Pendente — acesso ao Railway |
+| 8 | Deploy no Railway (workspace Governança, projeto `grand-energy`) com Postgres | Concluído — https://acompanhamento-de-metas-production.up.railway.app |
 | 9 | Front em Vite + React, como no Welcome | Futuro |
 | 10 | Login Microsoft Entra (SSO) | Futuro — registro do app pela TI |
+
+## Próximos passos (retomar)
+
+- Validar em produção as três contas (QATeste 1 e 2: só as próprias metas; Admin: tudo) e limpar os registros de teste antes da demo.
+- Trocar as senhas das variáveis `SEED_*` do Railway se foram compartilhadas.
+- Decidir: tela para o administrador corrigir check-in; front em React; tempo real.
 
 ## Pendências conhecidas
 
