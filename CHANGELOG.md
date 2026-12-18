@@ -14,6 +14,7 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ### Added
 
-- Documentação inicial em `DOCS/`: ponto de partida, roadmap e decisões de stack, login Microsoft e permissões
+- Documentação inicial em `DOCS/`: ponto de partida, roadmap e decisões de stack, login e permissões
+- Decisão de acesso para o protótipo: três contas fixas (Administrador, QATeste 1, QATeste 2); o Administrador inclui, edita e remove tudo
 - Protótipo de handoff movido para `DOCS/prototipo/`
 - Regras do projeto para o Cursor em `.cursor/rules/`

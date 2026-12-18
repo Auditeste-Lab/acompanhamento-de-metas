@@ -1,0 +1,40 @@
+# ADR-002 — Login e permissões (protótipo de apresentação)
+
+- **Status:** Accepted
+- **Data:** 2026-12-18
+
+## Contexto
+
+A primeira versão será apresentada como protótipo, sem depender de terceiros (TI, Microsoft Entra). A visibilidade é total; a escrita é restrita ao responsável, com um administrador que pode tudo.
+
+## Decisão
+
+- Login com **usuário e senha** próprios da aplicação. Senhas com hash **argon2**.
+- Sessão server-side com cookie HttpOnly, Secure (em produção), SameSite=Lax.
+- Três contas fixas, criadas na subida da aplicação. Senhas vêm de variáveis de ambiente, nunca versionadas:
+
+| Conta | Perfil | Variável da senha |
+|---|---|---|
+| `admin` (Administrador) | `admin` | `SEED_ADMIN_PASSWORD` |
+| `qateste1` (QATeste 1) | `contribuidor` | `SEED_QATESTE1_PASSWORD` |
+| `qateste2` (QATeste 2) | `contribuidor` | `SEED_QATESTE2_PASSWORD` |
+
+- Sem cadastro, convite ou recuperação de senha nesta versão.
+- Vínculo usuário → nome de responsável, escolhido no primeiro acesso ("Quem é você?").
+
+| Ação | Contribuidor | Admin |
+|---|---|---|
+| Ver metas, ações e check-ins de todas as áreas | Sim | Sim |
+| Registrar check-in | Só nas próprias metas/ações | Qualquer |
+| Criar ação | Só nas próprias metas | Qualquer |
+| Remover ação criada pelo time | Só nas próprias metas | Qualquer |
+| Incluir, editar e remover metas e ações do catálogo | Não | Sim |
+| Corrigir ou remover check-in | Não | Sim |
+| Definir vínculo | Só o próprio | Qualquer |
+
+## Consequências
+
+- Toda rota de escrita valida permissão no servidor e tem teste negativo.
+- Remoções são lógicas (`removido_em`, `removido_por`): somem da tela, mas o histórico fica no banco.
+- Correção de check-in pelo admin grava quem alterou e quando.
+- **Futuro:** substituir o login próprio por Microsoft Entra ID (SSO) com um novo ADR, mantendo a tabela de permissões.

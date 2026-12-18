@@ -20,12 +20,12 @@ Painel interno da Auditeste para acompanhar as metas do Planejamento Estratégic
 - Mesma stack do Welcome; mudar exige ADR.
 
 ## Acesso e permissões (inegociável)
-- Login só via Microsoft Entra ID (SSO corporativo). Sem senha própria.
+- Protótipo: login com usuário e senha (argon2), três contas fixas — `admin`, `qateste1`, `qateste2` (ADR-002). Sem cadastro nem recuperação de senha. Entra/SSO fica para depois.
 - Todo usuário logado vê todas as metas, ações e check-ins de todas as áreas.
-- Contribuidor: registra check-in e cria/remove ações **só nas metas/ações em que é responsável** (via vínculo).
-- Administrador: o mesmo em qualquer meta; corrige vínculo de outra pessoa.
+- Contribuidor: registra check-in e cria/remove ações **só nas metas/ações em que é responsável** (via vínculo). Não edita metas nem check-ins.
+- Administrador: inclui, edita e remove tudo (metas, ações, check-ins, vínculos).
 - Permissão validada **no servidor**, não só na interface. Toda regra de escrita tem teste negativo.
-- Check-ins são imutáveis (só inclusão). Metas do PE e ações do catálogo não são removidas; só ações criadas pelo time.
+- Remoções são lógicas; o histórico fica no banco.
 - `por` = usuário autenticado e `em` = hora do servidor; nunca confiar no cliente.
 - Secrets nunca versionados.
 

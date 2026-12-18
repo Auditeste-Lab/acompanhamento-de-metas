@@ -16,10 +16,10 @@ Painel interno da Auditeste para acompanhar as metas do Planejamento Estratégic
 
 | Tema | Decisão |
 |---|---|
-| Login | Microsoft Entra ID (SSO corporativo), sem senha própria |
+| Login | Protótipo: usuário e senha, três contas fixas (Administrador, QATeste 1, QATeste 2). Entra/SSO depois |
 | Leitura | Todo usuário logado vê todas as áreas e todas as metas |
-| Escrita | Responsável altera as próprias metas e ações; administrador altera qualquer uma |
-| Remoção | Só ações criadas pelo time; metas do PE e histórico de check-ins ficam intactos |
+| Escrita | Contribuidor altera só as próprias metas e ações; Administrador inclui, edita e remove tudo |
+| Remoção | Lógica (o histórico fica no banco). Contribuidor remove só ações que criou nas próprias metas |
 | Banco | PostgreSQL |
 | Hospedagem | Railway, projeto Governança |
 | Repositório | `Auditeste-Lab/acompanhamento-de-metas` (privado) |
