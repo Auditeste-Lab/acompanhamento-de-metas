@@ -10,6 +10,7 @@
 | 6 | Permissões no servidor + testes negativos | Concluído |
 | 7 | Telas Minha área e Visão geral com dados reais + gestão do administrador | Concluído |
 | 8 | Deploy no Railway (workspace Governança, projeto `grand-energy`) com Postgres | Concluído — https://acompanhamento-de-metas-production.up.railway.app |
+| 8b | Correção de registro pelo administrador, com histórico "era / virou" (tabela `checkin_correcoes`) | Concluído |
 | 9 | Front em Vite + React, como no Welcome | Futuro |
 | 10 | Login Microsoft Entra (SSO) | Futuro — registro do app pela TI |
 
@@ -17,9 +18,9 @@
 
 - Validar em produção as três contas (QATeste 1 e 2: só as próprias metas; Admin: tudo) e limpar os registros de teste antes da demo.
 - Trocar as senhas das variáveis `SEED_*` do Railway se foram compartilhadas.
-- Decidir: tela para o administrador corrigir check-in; front em React; tempo real.
+- Decidir: front em React; tempo real.
 
 ## Pendências conhecidas
 
-- Correção de texto de check-in pelo administrador existe na API (`PATCH /api/checkins/:id`), mas ainda não tem tela; hoje o administrador remove o registro e lança outro.
 - Atualização automática a cada 20 segundos (sem tempo real).
+- O registro de teste corrigido em 18/12 no banco local não tem o primeiro "era / virou", porque a tabela de correções ainda não existia.

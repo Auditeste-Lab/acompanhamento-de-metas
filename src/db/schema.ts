@@ -1,4 +1,4 @@
-import { boolean, doublePrecision, index, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
+import { boolean, doublePrecision, index, jsonb, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
 
 export const usuarios = pgTable('usuarios', {
   id: text('id').primaryKey(),
@@ -78,6 +78,23 @@ export const checkins = pgTable('checkins', {
   ...edicao,
   ...remocao,
 }, (t) => [index('checkins_ref_idx').on(t.ref)]);
+
+export type ValoresCheckin = {
+  status: string;
+  realizado: number | null;
+  feito: string;
+  proximo: string;
+  impedimentos: string;
+};
+
+export const checkinCorrecoes = pgTable('checkin_correcoes', {
+  id: text('id').primaryKey(),
+  checkinId: text('checkin_id').notNull().references(() => checkins.id),
+  antes: jsonb('antes').$type<ValoresCheckin>().notNull(),
+  depois: jsonb('depois').$type<ValoresCheckin>().notNull(),
+  por: text('por').notNull().references(() => usuarios.id),
+  em: timestamp('em', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index('checkin_correcoes_checkin_idx').on(t.checkinId)]);
 
 export const vinculos = pgTable('vinculos', {
   usuarioId: text('usuario_id').primaryKey().references(() => usuarios.id, { onDelete: 'cascade' }),

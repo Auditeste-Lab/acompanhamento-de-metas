@@ -4,9 +4,9 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { z } from 'zod';
 import type { Usuario } from '../auth/sessao.js';
 import type { Db } from '../db/client.js';
-import { acoes, checkins, metas, usuarios, vinculos } from '../db/schema.js';
+import { acoes, checkinCorrecoes, checkins, metas, usuarios, vinculos } from '../db/schema.js';
 import { criarCanon } from '../domain/pessoas.js';
-import { acaoJson, checkinJson, metaJson } from './formato.js';
+import { acaoJson, checkinJson, metaJson, valoresCheckin } from './formato.js';
 import { acaoBody, acaoPatch, checkinBody, checkinPatch, metaBody, metaPatch, vinculoBody } from './validacao.js';
 
 class ErroHttp extends Error {
@@ -117,10 +117,28 @@ export async function rotasApi(app: FastifyInstance, db: Db) {
     const u = eu(req);
     exigirAdmin(u);
     const b = ler(checkinPatch, req.body);
-    const [c] = await db.update(checkins).set({ ...b, editadoEm: new Date(), editadoPor: u.id })
-      .where(and(eq(checkins.id, req.params.id), isNull(checkins.removidoEm))).returning();
-    if (!c) throw naoEncontrado();
-    return checkinJson(c);
+    return db.transaction(async (tx) => {
+      const [atual] = await tx.select().from(checkins)
+        .where(and(eq(checkins.id, req.params.id), isNull(checkins.removidoEm))).for('update');
+      if (!atual) throw naoEncontrado();
+      const agora = new Date();
+      const [c] = await tx.update(checkins).set({ ...b, editadoEm: agora, editadoPor: u.id })
+        .where(eq(checkins.id, atual.id)).returning();
+      await tx.insert(checkinCorrecoes).values({
+        id: randomUUID(), checkinId: c.id, antes: valoresCheckin(atual), depois: valoresCheckin(c), por: u.id, em: agora,
+      });
+      return checkinJson(c);
+    });
+  });
+
+  app.get<{ Params: { id: string } }>('/api/checkins/:id/correcoes', async (req) => {
+    const rs = await db
+      .select({ c: checkinCorrecoes, nome: usuarios.nomeExibicao })
+      .from(checkinCorrecoes)
+      .innerJoin(usuarios, eq(usuarios.id, checkinCorrecoes.por))
+      .where(eq(checkinCorrecoes.checkinId, req.params.id))
+      .orderBy(asc(checkinCorrecoes.em));
+    return rs.map(({ c, nome }) => ({ id: c.id, antes: c.antes, depois: c.depois, por: c.por, nome, em: c.em.toISOString() }));
   });
 
   app.delete<{ Params: { id: string } }>('/api/checkins/:id', async (req, reply) => {

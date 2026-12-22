@@ -195,13 +195,46 @@ const abrirCheckin = (tipo, id) => {
   $('#ci-hist').replaceChildren(...(hist.length ? hist.map((c) => {
     const it = el('div', 'it'); const h = el('span', 'h'); h.append(nomeDe(c) + ' · ' + quando(c.em) + ' · ', st(c.status || '—'));
     if (c.realizado != null) h.append(' · realizado ' + fmt(c.realizado, un));
-    if (c.editado_em) h.append(' · corrigido');
     it.append(h, blocoTexto(c));
-    if (S.admin) it.append(btn('lnk lnk-del', 'Remover registro', () => removerCheckin(c), 'Remover este registro do histórico'));
+    if (c.editado_em) it.append(linkCorrecoes(c, un));
+    if (S.admin) {
+      const acts = el('div', 'it-acts');
+      if (window.PM.abrirCorrigirCheckin) acts.append(btn('lnk', 'Corrigir registro', () => window.PM.abrirCorrigirCheckin(c, {un, valor: campoValor}), 'Corrigir este registro do histórico'));
+      acts.append(btn('lnk lnk-del', 'Remover registro', () => removerCheckin(c), 'Remover este registro do histórico'));
+      it.append(acts);
+    }
     return it;
   }) : [el('p', 'vz', 'Nenhum registro ainda.')]));
   if (window.PM.aoAbrirCheckin) window.PM.aoAbrirCheckin(tipo, id);
   abrir($('#dlg-ci'));
+};
+// ---------- correções do check-in: "era X, virou Y" ----------
+const CAMPOS_CORRECAO = [['status', 'Status'], ['realizado', 'Realizado'], ['feito', 'O que foi feito'], ['proximo', 'Próximo passo'], ['impedimentos', 'Impedimentos']];
+const valorCorrecao = (k, v, un) => k === 'realizado' ? fmt(v, un) : (v ? '“' + v + '”' : '(vazio)');
+const blocoCorrecoes = (lista, un) => {
+  const box = el('div', 'corr');
+  if (!lista.length) box.append(el('span', 'corr-it', 'Corrigido antes de o painel guardar os valores anteriores.'));
+  lista.forEach((x) => {
+    const d = el('div', 'corr-it');
+    d.append(el('span', 'h', 'Corrigido por ' + x.nome + ' · ' + quando(x.em)));
+    const mud = CAMPOS_CORRECAO.filter(([k]) => (x.antes[k] ?? null) !== (x.depois[k] ?? null));
+    if (!mud.length) d.append(el('span', null, 'Sem mudança nos valores.'));
+    mud.forEach(([k, rot]) => {
+      const p = el('span'); p.append(el('b', null, rot + ': '), 'era ' + valorCorrecao(k, x.antes[k], un) + ', virou ' + valorCorrecao(k, x.depois[k], un)); d.append(p);
+    });
+    box.append(d);
+  });
+  return box;
+};
+const linkCorrecoes = (c, un) => {
+  const w = el('div', 'corr-w');
+  const b = btn('lnk', 'Corrigido · ver o que mudou', async () => {
+    b.disabled = true;
+    try { const lista = await S.api.correcoes(c.id); b.remove(); w.append(blocoCorrecoes(lista, un)); }
+    catch (err) { b.disabled = false; aviso(err.message, true); }
+  }, 'Ver as correções deste registro');
+  w.append(b);
+  return w;
 };
 const removerCheckin = async (c) => {
   if (!confirm('Remover este registro do histórico? Ele deixa de contar no avanço.')) return;

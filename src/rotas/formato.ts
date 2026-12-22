@@ -1,4 +1,4 @@
-import type { acoes, checkins, metas } from '../db/schema.js';
+import type { ValoresCheckin, acoes, checkins, metas } from '../db/schema.js';
 
 // O front (DOCS/prototipo) usa os nomes de campo do MODELO-DE-DADOS.md.
 
@@ -17,4 +17,8 @@ export const checkinJson = (c: typeof checkins.$inferSelect) => ({
   id: c.id, ref: c.ref, tipo: c.tipo, meta_id: c.metaId, status: c.status, realizado: c.realizado, feito: c.feito,
   proximo: c.proximo, impedimentos: c.impedimentos, por: c.por, nome: c.nome, em: c.em.toISOString(),
   editado_em: c.editadoEm?.toISOString() ?? null,
+});
+
+export const valoresCheckin = (c: typeof checkins.$inferSelect): ValoresCheckin => ({
+  status: c.status, realizado: c.realizado, feito: c.feito, proximo: c.proximo, impedimentos: c.impedimentos,
 });

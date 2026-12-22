@@ -37,7 +37,7 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
-  await db.execute(sql`delete from checkins; delete from vinculos; delete from acoes where extra = true;
+  await db.execute(sql`delete from checkin_correcoes; delete from checkins; delete from vinculos; delete from acoes where extra = true;
     update metas set removido_em = null, removido_por = null; update acoes set removido_em = null, removido_por = null;`);
   // QATeste 1 responde por Amanda Man (metas F*); QATeste 2 por Rafael Ramos (metas A*)
   expect((await chamar(qa1, 'PUT', '/api/vinculos/u-qateste1', { nome: 'Amanda Man' })).statusCode).toBe(200);
@@ -118,6 +118,48 @@ describe('check-in', () => {
     expect(p.json().editado_em).not.toBeNull();
     expect((await chamar(admin, 'DELETE', `/api/checkins/${c.id}`)).statusCode).toBe(204);
     expect((await chamar(admin, 'GET', '/api/checkins')).json()).toHaveLength(0);
+  });
+
+  it('correção do admin mantém autor e hora e ignora campos fora do formulário', async () => {
+    const c = (await chamar(qa1, 'POST', '/api/checkins', checkin('m:F1'))).json();
+    const p = await chamar(admin, 'PATCH', `/api/checkins/${c.id}`,
+      { status: 'Concluído', realizado: 25, proximo: 'novo', por: 'u-admin', nome: 'Outro', em: '2000-01-01T00:00:00Z', ref: 'm:A01' });
+    expect(p.statusCode).toBe(200);
+    expect(p.json()).toMatchObject({ status: 'Concluído', realizado: 25, proximo: 'novo', feito: 'teste', por: 'u-qateste1', nome: 'Amanda Man', em: c.em, ref: 'm:F1' });
+  });
+
+  it('correção parcial não apaga os campos que não vieram', async () => {
+    const c = (await chamar(qa1, 'POST', '/api/checkins', { ...checkin('m:F1'), proximo: 'p', impedimentos: 'i' })).json();
+    const p = await chamar(admin, 'PATCH', `/api/checkins/${c.id}`, { feito: 'corrigido' });
+    expect(p.json()).toMatchObject({ feito: 'corrigido', realizado: 10, proximo: 'p', impedimentos: 'i', status: 'Em andamento' });
+  });
+
+  it('cada correção guarda o valor anterior e o novo, e todos os usuários leem', async () => {
+    const c = (await chamar(qa1, 'POST', '/api/checkins', { ...checkin('m:F1'), realizado: 300000 })).json();
+    await chamar(admin, 'PATCH', `/api/checkins/${c.id}`, { realizado: 350000 });
+    await chamar(admin, 'PATCH', `/api/checkins/${c.id}`, { feito: 'texto novo' });
+    const r = await chamar(qa2, 'GET', `/api/checkins/${c.id}/correcoes`);
+    expect(r.statusCode).toBe(200);
+    const lista = r.json();
+    expect(lista).toHaveLength(2);
+    expect(lista[0]).toMatchObject({ por: 'u-admin', nome: 'Administrador', antes: { realizado: 300000 }, depois: { realizado: 350000 } });
+    expect(lista[1]).toMatchObject({ antes: { feito: 'teste', realizado: 350000 }, depois: { feito: 'texto novo', realizado: 350000 } });
+  });
+
+  it('correção recusada não gera histórico', async () => {
+    const c = (await chamar(qa1, 'POST', '/api/checkins', checkin('m:F1'))).json();
+    expect((await chamar(qa1, 'PATCH', `/api/checkins/${c.id}`, { realizado: 1 })).statusCode).toBe(403);
+    expect((await chamar(admin, 'PATCH', `/api/checkins/${c.id}`, { status: 'Feito' })).statusCode).toBe(400);
+    expect((await chamar(admin, 'GET', `/api/checkins/${c.id}/correcoes`)).json()).toHaveLength(0);
+  });
+
+  it('histórico de correções exige login', async () => {
+    expect((await chamar(null, 'GET', '/api/checkins/qualquer/correcoes')).statusCode).toBe(401);
+  });
+
+  it('rejeita correção com status inválido', async () => {
+    const c = (await chamar(qa1, 'POST', '/api/checkins', checkin('m:F1'))).json();
+    expect((await chamar(admin, 'PATCH', `/api/checkins/${c.id}`, { status: 'Feito' })).statusCode).toBe(400);
   });
 
   it('rejeita status inválido', async () => {

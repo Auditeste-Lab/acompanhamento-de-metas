@@ -106,6 +106,48 @@ fa.addEventListener('submit', async (e) => {
   aeSalvar.disabled = false;
 });
 
+// ---------- diálogo de correção do check-in ----------
+const dc = el('dialog', 'dlg'); dc.setAttribute('aria-labelledby', 'cc-t');
+const fc = el('form', 'card'); fc.noValidate = true;
+const h = {status: select(STATUS), realizado: input('number'), feito: el('textarea'), proximo: el('textarea'), impedimentos: el('textarea')};
+h.feito.maxLength = 800; h.proximo.maxLength = 600; h.impedimentos.maxLength = 600;
+const ccQuem = el('p', 'eyebrow', '—');
+const ccTitulo = el('h2', null, 'Corrigir registro'); ccTitulo.id = 'cc-t';
+const ccReal = campo('cc-real', 'Realizado', h.realizado);
+const ccErr = el('p', 'err'); ccErr.id = 'cc-err'; ccErr.hidden = true;
+const ccSalvar = btn('btn btn-g', 'Salvar correção'); ccSalvar.type = 'submit';
+fc.append(
+  linha(null, ccQuem, ccTitulo, el('p', 'nota', 'Autor e data do registro não mudam; ele passa a aparecer como corrigido.')),
+  linha('two', campo('cc-st', 'Status', h.status), ccReal),
+  campo('cc-feito', 'O que foi feito', h.feito),
+  campo('cc-prox', 'Próximo passo', h.proximo),
+  campo('cc-imp', 'Impedimentos', h.impedimentos),
+  ccErr,
+  linha('acts', btn('btn btn-o', 'Cancelar', () => fechar(dc)), ccSalvar)
+);
+dc.append(fc); document.body.append(dc);
+dc.addEventListener('click', (e) => { if (e.target === dc) fechar(dc); });
+let checkinEditando = null;
+
+const abrirCorrigirCheckin = (c, {un, valor}) => {
+  checkinEditando = c.id;
+  ccQuem.textContent = window.PM.nomeDe(c) + ' · ' + window.PM.quando(c.em);
+  ccReal.hidden = !valor && c.realizado == null;
+  ccReal.querySelector('label').textContent = 'Realizado' + (un ? ' (' + un + ')' : '');
+  h.status.value = c.status || 'Não iniciado'; h.realizado.value = c.realizado ?? '';
+  h.feito.value = c.feito || ''; h.proximo.value = c.proximo || ''; h.impedimentos.value = c.impedimentos || '';
+  ccErr.hidden = true; abrir(dc); h.feito.focus();
+};
+fc.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const body = {status: h.status.value, feito: h.feito.value.trim(), proximo: h.proximo.value.trim(), impedimentos: h.impedimentos.value.trim()};
+  if (!ccReal.hidden) body.realizado = num(h.realizado.value);
+  ccSalvar.disabled = true;
+  try { await S.api.update('checkins', checkinEditando, body); fechar(dc); fechar($('#dlg-ci')); aviso('Registro corrigido.'); }
+  catch (err) { erroForm('#cc-err', err); }
+  ccSalvar.disabled = false;
+});
+
 // ---------- remoções ----------
 const removerMeta = async (m) => {
   if (!confirm(`Remover a meta "${m.indicador}" e o plano de ações dela? Ela deixa de aparecer no painel.`)) return;
@@ -132,5 +174,5 @@ window.PM.aoAbrirCheckin = (tipo, id) => {
   }
 };
 
-Object.assign(window.PM, {abrirMeta, abrirEditarAcao});
+Object.assign(window.PM, {abrirMeta, abrirEditarAcao, abrirCorrigirCheckin});
 })();

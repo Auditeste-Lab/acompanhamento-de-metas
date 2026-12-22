@@ -19,7 +19,13 @@ export const checkinBody = z.object({
   impedimentos: texto(600).default(''),
 });
 
-export const checkinPatch = checkinBody.omit({ ref: true }).partial();
+export const checkinPatch = z.object({
+  status: z.enum(STATUS),
+  realizado: numero,
+  feito: texto(800),
+  proximo: texto(600),
+  impedimentos: texto(600),
+}).partial();
 
 export const acaoBody = z.object({
   meta_id: z.string().min(1).max(60),

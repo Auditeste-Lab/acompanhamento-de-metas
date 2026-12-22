@@ -36,5 +36,5 @@ A primeira versão será apresentada como protótipo, sem depender de terceiros 
 
 - Toda rota de escrita valida permissão no servidor e tem teste negativo.
 - Remoções são lógicas (`removido_em`, `removido_por`): somem da tela, mas o histórico fica no banco.
-- Correção de check-in pelo admin grava quem alterou e quando.
+- Correção de check-in pelo admin não muda autor nem data do registro. Cada correção grava, em `checkin_correcoes`, os valores anteriores e os novos, quem corrigiu e quando. Todos os usuários logados leem esse histórico.
 - **Futuro:** substituir o login próprio por Microsoft Entra ID (SSO) com um novo ADR, mantendo a tabela de permissões.

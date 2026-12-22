@@ -31,6 +31,7 @@
     set: async (c, id, row) => { await req('PUT', URLS[c] + '/' + encodeURIComponent(id), row); await atualizar(c); },
     update: async (c, id, patch) => { const r = await req('PATCH', URLS[c] + '/' + encodeURIComponent(id), patch); await tudo(); return r; },
     remove: async (c, id) => { await req('DELETE', URLS[c] + '/' + encodeURIComponent(id)); await tudo(); },
+    correcoes: (checkinId) => req('GET', URLS.checkins + '/' + encodeURIComponent(checkinId) + '/correcoes'),
     refresh: tudo,
     sair: async () => { try { await req('POST', '/api/logout'); } finally { location.replace('/login.html'); } }
   };

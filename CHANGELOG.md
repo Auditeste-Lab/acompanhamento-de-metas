@@ -20,9 +20,15 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 - Contribuidor registra e cria ações só nas próprias metas, e remove as ações que ele mesmo criou
 - Administrador inclui, edita e remove metas e ações e remove registros do histórico
 - Remoções guardam quem removeu e quando; o item some da tela, mas fica no banco
+- Administrador corrige um registro do histórico pela tela "Corrigir registro"; autor e data do registro continuam os originais
+- Cada correção guarda o valor anterior e o novo; no histórico, "Corrigido · ver o que mudou" mostra, por exemplo, "Realizado: era R$ 300 mil, virou R$ 350 mil", com quem corrigiu e quando
 - Testes de permissão no servidor, incluindo os casos negativos
 - Configuração de deploy no Railway com healthcheck em `/saude`; aplicação publicada no workspace Governança com Postgres
 - Documentação inicial em `DOCS/`: ponto de partida, roadmap e decisões de stack, login e permissões
 - Decisão de acesso para o protótipo: três contas fixas (Administrador, QATeste 1, QATeste 2); o Administrador inclui, edita e remove tudo
 - Protótipo de handoff movido para `DOCS/prototipo/`
 - Regras do projeto para o Cursor em `.cursor/rules/`
+
+### Fixed
+
+- Correção parcial de um registro não apaga mais os campos que não foram enviados (antes, corrigir só o texto zerava o valor realizado)
