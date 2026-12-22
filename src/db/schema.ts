@@ -40,6 +40,9 @@ export const metas = pgTable('metas', {
   prazo: text('prazo').notNull().default('Ano'),
   statusPe: text('status_pe').notNull().default('Não iniciado'),
   detalhe: text('detalhe').notNull().default(''),
+  comoRealizar: text('como_realizar').notNull().default(''),
+  dependeAreas: text('depende_areas').array().notNull().default([]),
+  dependencia: text('dependencia').notNull().default(''),
   fonte: text('fonte').notNull().default(''),
   ...edicao,
   ...remocao,
@@ -95,6 +98,54 @@ export const checkinCorrecoes = pgTable('checkin_correcoes', {
   por: text('por').notNull().references(() => usuarios.id),
   em: timestamp('em', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index('checkin_correcoes_checkin_idx').on(t.checkinId)]);
+
+export type ValoresMeta = {
+  area: string;
+  sub: string;
+  responsavel: string;
+  indicador: string;
+  meta: string;
+  alvo: number | null;
+  unidade: string;
+  direcao: string;
+  ciclo: string;
+  prazo: string;
+  status_pe: string;
+  detalhe: string;
+  como_realizar: string;
+  depende_areas: string[];
+  dependencia: string;
+};
+
+export const metaHistorico = pgTable('meta_historico', {
+  id: text('id').primaryKey(),
+  metaId: text('meta_id').notNull().references(() => metas.id),
+  tipo: text('tipo', { enum: ['inclusao', 'edicao', 'remocao'] }).notNull(),
+  antes: jsonb('antes').$type<ValoresMeta>(),
+  depois: jsonb('depois').$type<ValoresMeta>(),
+  por: text('por').notNull().references(() => usuarios.id),
+  em: timestamp('em', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index('meta_historico_meta_idx').on(t.metaId)]);
+
+export type ValoresAcao = {
+  periodo: string;
+  acao: string;
+  alvo: number | null;
+  unidade: string;
+  responsavel: string;
+  status: string;
+};
+
+export const acaoHistorico = pgTable('acao_historico', {
+  id: text('id').primaryKey(),
+  acaoId: text('acao_id').notNull().references(() => acoes.id),
+  metaId: text('meta_id').notNull().references(() => metas.id),
+  tipo: text('tipo', { enum: ['inclusao', 'edicao', 'remocao'] }).notNull(),
+  antes: jsonb('antes').$type<ValoresAcao>(),
+  depois: jsonb('depois').$type<ValoresAcao>(),
+  por: text('por').notNull().references(() => usuarios.id),
+  em: timestamp('em', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index('acao_historico_acao_idx').on(t.acaoId), index('acao_historico_meta_idx').on(t.metaId)]);
 
 export const vinculos = pgTable('vinculos', {
   usuarioId: text('usuario_id').primaryKey().references(() => usuarios.id, { onDelete: 'cascade' }),

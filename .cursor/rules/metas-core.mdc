@@ -24,7 +24,8 @@ Painel interno da Auditeste para acompanhar as metas do Planejamento Estratégic
 ## Acesso e permissões (inegociável)
 - Protótipo: login com usuário e senha (argon2), três contas fixas — `admin`, `qateste1`, `qateste2` (ADR-002). Sem cadastro nem recuperação de senha. Entra/SSO fica para depois.
 - Todo usuário logado vê todas as metas, ações e check-ins de todas as áreas.
-- Contribuidor: registra check-in e cria/remove ações **só nas metas/ações em que é responsável** (via vínculo). Não edita metas nem check-ins.
+- Contribuidor: registra check-in e cria/remove ações **só nas metas/ações em que é responsável** (via vínculo). Inclui, edita e remove **as próprias metas** (ADR-003), sem tirar o próprio nome do responsável. Não edita ações do catálogo nem check-ins.
+- Toda alteração de meta grava antes/depois em `meta_historico` (ADR-003); de ação, em `acao_historico` (ADR-004).
 - Administrador: inclui, edita e remove tudo (metas, ações, check-ins, vínculos).
 - Permissão validada **no servidor**, não só na interface. Toda regra de escrita tem teste negativo.
 - Remoções são lógicas; o histórico fica no banco.

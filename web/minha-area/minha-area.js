@@ -52,19 +52,30 @@ const renderMinha = () => {
     const la = el('div', 'tasks'); anoTodo.forEach((a) => la.append(tarefa(a))); out.push(la);
   }
   // metas
-  const hm = subH('Minhas metas', el('span', 'cnt', ms.length + (ms.length === 1 ? ' meta' : ' metas'))); hm.id = 'mh-metas'; out.push(hm);
+  const cab = el('span', 'cnt', ms.length + (ms.length === 1 ? ' meta · ' : ' metas · '));
+  cab.append(btn('lnk', '+ Nova meta', () => window.PM.abrirMeta(null)));
+  const hm = subH('Minhas metas', cab); hm.id = 'mh-metas'; out.push(hm);
   const grid = el('div', 'mine');
   ms.forEach((m) => {
     const c = el('article', 'mc');
     const h = el('div'); h.append(el('span', 'area', m.area), el('h3', null, m.indicador), el('p', 'goal', 'Meta: ' + m.meta + ' · ' + PER_CURTO[m.prazo]));
+    const selo = window.PM.seloDependencia(m); if (selo) h.append(selo);
     const r = el('div', 'row'); r.append(st(m.status), el('b', null, m.av + '%'));
     c.append(h, r, bar(m.av, m.status === 'Atrasado' ? 'var(--red)' : null));
+    if (m.como_realizar) {
+      const p = el('p', 'como'); p.append(el('b', null, 'Como será realizada: '), m.como_realizar);
+      if (podeMeta(m)) p.append(' ', btn('lnk', 'Editar', () => window.PM.abrirMeta(m.id, 'como_realizar'), 'Editar como a meta será realizada'));
+      c.append(p);
+    } else if (podeMeta(m)) {
+      c.append(btn('lnk como-add', '+ Descrever como sua meta será realizada', () => window.PM.abrirMeta(m.id, 'como_realizar')));
+    }
     const info = el('div', 'row');
     info.append(el('span', null, m.alvo != null ? 'Realizado: ' + fmt(m.realizado, m.unidade) + ' de ' + fmt(m.alvo, m.unidade) + (m.dividida ? ' (soma das ações)' : '') : (m.acoes.length ? `${m.acOk} de ${m.acoes.length} ações concluídas` : 'Sem plano de ação')));
     c.append(info);
     if (m.ultimo) c.append(el('p', 'last', `Último check-in · ${quando(m.ultimo.em)}: ${m.ultimo.feito || m.ultimo.proximo || m.ultimo.status}`));
     const f = el('div', 'mfoot');
     f.append(btn('btn btn-g', 'Registrar andamento', () => abrirCheckin('m', m.id)), btn('lnk', '+ Ação no plano', () => abrirNovaAcao(m.id)));
+    if (podeMeta(m)) f.append(btn('lnk', 'Editar meta', () => window.PM.abrirMeta(m.id)));
     c.append(f); grid.append(c);
   });
   out.push(grid);
@@ -74,7 +85,39 @@ const renderMinha = () => {
   const ul = el('ul', 'feed');
   if (meus.length) meus.forEach((c) => ul.append(itemFeed(c))); else { const li = el('li'); li.style.gridTemplateColumns = '1fr'; li.append(el('p', 'vz', 'Você ainda não registrou nenhum check-in. Clique em uma ação acima para começar.')); ul.append(li); }
   out.push(ul);
+  out.push(secaoRemovidas());
   corpo.replaceChildren(...out);
+};
+
+// ---------- metas removidas: o histórico continua consultável ----------
+// O bloco é o mesmo nó entre as atualizações automáticas, para não fechar o que o usuário abriu.
+const remov = {nome: null, aberto: false, lista: el('div', 'mine')};
+const remBtn = btn('lnk', 'Mostrar', () => { remov.aberto = !remov.aberto; carregarRemovidas(); });
+const remSec = el('div'); remSec.append(subH('Metas removidas', remBtn), remov.lista);
+const cardRemovida = (m) => {
+  const c = el('article', 'mc');
+  const h = el('div'); h.append(el('span', 'area', m.area), el('h3', null, m.indicador), el('p', 'goal', 'Meta: ' + m.meta + ' · removida em ' + quando(m.removido_em)));
+  const hist = el('div', 'hist'); hist.hidden = true;
+  const b = btn('lnk', 'Ver histórico', () => {
+    hist.hidden = !hist.hidden; b.textContent = hist.hidden ? 'Ver histórico' : 'Ocultar histórico';
+    if (!hist.hidden) window.PM.carregarHistoricoMeta(hist, m.id, m.fonte !== 'Incluída no painel');
+  });
+  const f = el('div', 'mfoot'); f.append(b);
+  c.append(h, f, hist);
+  return c;
+};
+const carregarRemovidas = async () => {
+  remBtn.textContent = remov.aberto ? 'Ocultar' : 'Mostrar';
+  if (!remov.aberto) { remov.lista.replaceChildren(); return; }
+  remov.lista.replaceChildren(el('p', 'vz', 'Carregando…'));
+  try {
+    const minhas = (await S.api.metasRemovidas()).filter((m) => temPessoa(m.responsavel, S.meuNome) || m.removido_por === S.uid);
+    remov.lista.replaceChildren(...(minhas.length ? minhas.map(cardRemovida) : [el('p', 'vz', 'Nenhuma meta sua foi removida.')]));
+  } catch (err) { remov.lista.replaceChildren(el('p', 'vz', 'Não foi possível carregar as metas removidas.')); }
+};
+const secaoRemovidas = () => {
+  if (remov.nome !== S.meuNome) { remov.nome = S.meuNome; remov.aberto = false; carregarRemovidas(); }
+  return remSec;
 };
 const vazio = (t) => { const d = el('div', 'mine-empty'); d.append(el('p', null, t)); return d; };
 

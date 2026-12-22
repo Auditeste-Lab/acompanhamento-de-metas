@@ -1,12 +1,12 @@
 import { randomUUID } from 'node:crypto';
-import { and, asc, eq, isNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, isNotNull, isNull, sql, type SQL } from 'drizzle-orm';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { z } from 'zod';
 import type { Usuario } from '../auth/sessao.js';
-import type { Db } from '../db/client.js';
-import { acoes, checkinCorrecoes, checkins, metas, usuarios, vinculos } from '../db/schema.js';
+import type { Db, Tx } from '../db/client.js';
+import { acaoHistorico, acoes, checkinCorrecoes, checkins, metaHistorico, metas, usuarios, vinculos } from '../db/schema.js';
 import { criarCanon } from '../domain/pessoas.js';
-import { acaoJson, checkinJson, metaJson, valoresCheckin } from './formato.js';
+import { acaoJson, checkinJson, metaJson, valoresAcao, valoresCheckin, valoresMeta } from './formato.js';
 import { acaoBody, acaoPatch, checkinBody, checkinPatch, metaBody, metaPatch, vinculoBody } from './validacao.js';
 
 class ErroHttp extends Error {
@@ -56,6 +56,20 @@ export async function rotasApi(app: FastifyInstance, db: Db) {
     if (u.admin) return true;
     const { temPessoa } = await pessoas();
     return temPessoa(m.responsavel, u.vinculo) || temPessoa(a.responsavel, u.vinculo);
+  };
+
+  const historicoAcoes = async (filtro: SQL) => {
+    const rs = await db
+      .select({ h: acaoHistorico, nome: usuarios.nomeExibicao, vinculo: vinculos.nome })
+      .from(acaoHistorico)
+      .innerJoin(usuarios, eq(usuarios.id, acaoHistorico.por))
+      .leftJoin(vinculos, eq(vinculos.usuarioId, acaoHistorico.por))
+      .where(filtro)
+      .orderBy(desc(acaoHistorico.em));
+    return rs.map(({ h, nome, vinculo }) => ({
+      id: h.id, entidade: 'acao' as const, acao_id: h.acaoId, tipo: h.tipo, antes: h.antes, depois: h.depois,
+      por: h.por, nome: vinculo || nome, em: h.em.toISOString(),
+    }));
   };
 
   // ---------- leitura (todos os usuários logados) ----------
@@ -156,11 +170,16 @@ export async function rotasApi(app: FastifyInstance, db: Db) {
     const b = ler(acaoBody, req.body);
     const m = await metaAtiva(b.meta_id);
     if (!(await podeMeta(u, m))) throw negado();
-    const [a] = await db.insert(acoes).values({
-      id: 'x-' + randomUUID().slice(0, 12), metaId: m.id, periodo: b.periodo, acao: b.acao, alvo: b.alvo,
-      unidade: m.unidade, responsavel: u.vinculo || m.responsavel, status: 'Não iniciado', extra: true,
-      criadoPor: u.id, criadoEm: new Date(),
-    }).returning();
+    const a = await db.transaction(async (tx) => {
+      const agora = new Date();
+      const [nova] = await tx.insert(acoes).values({
+        id: 'x-' + randomUUID().slice(0, 12), metaId: m.id, periodo: b.periodo, acao: b.acao, alvo: b.alvo,
+        unidade: m.unidade, responsavel: u.vinculo || m.responsavel, status: 'Não iniciado', extra: true,
+        criadoPor: u.id, criadoEm: agora,
+      }).returning();
+      await tx.insert(acaoHistorico).values({ id: randomUUID(), acaoId: nova.id, metaId: m.id, tipo: 'inclusao', antes: null, depois: valoresAcao(nova), por: u.id, em: agora });
+      return nova;
+    });
     return reply.code(201).send(acaoJson(a));
   });
 
@@ -168,10 +187,17 @@ export async function rotasApi(app: FastifyInstance, db: Db) {
     const u = eu(req);
     exigirAdmin(u);
     const b = ler(acaoPatch, req.body);
-    await acaoAtiva(req.params.id);
-    const [a] = await db.update(acoes).set({ ...b, editadoEm: new Date(), editadoPor: u.id })
-      .where(eq(acoes.id, req.params.id)).returning();
-    return acaoJson(a);
+    return db.transaction(async (tx) => {
+      const [atual] = await tx.select().from(acoes).where(and(eq(acoes.id, req.params.id), isNull(acoes.removidoEm))).for('update');
+      if (!atual) throw naoEncontrado();
+      const agora = new Date();
+      const [a] = await tx.update(acoes).set({ ...b, editadoEm: agora, editadoPor: u.id }).where(eq(acoes.id, atual.id)).returning();
+      const antes = valoresAcao(atual), depois = valoresAcao(a);
+      if (JSON.stringify(antes) !== JSON.stringify(depois)) {
+        await tx.insert(acaoHistorico).values({ id: randomUUID(), acaoId: a.id, metaId: a.metaId, tipo: 'edicao', antes, depois, por: u.id, em: agora });
+      }
+      return acaoJson(a);
+    });
   });
 
   app.delete<{ Params: { id: string } }>('/api/acoes/:id', async (req, reply) => {
@@ -181,44 +207,118 @@ export async function rotasApi(app: FastifyInstance, db: Db) {
       const m = await metaAtiva(a.metaId);
       if (!a.extra || a.criadoPor !== u.id || !(await podeMeta(u, m))) throw negado();
     }
-    await db.update(acoes).set({ removidoEm: new Date(), removidoPor: u.id }).where(eq(acoes.id, a.id));
+    await db.transaction(async (tx) => {
+      const agora = new Date();
+      const r = await tx.update(acoes).set({ removidoEm: agora, removidoPor: u.id })
+        .where(and(eq(acoes.id, a.id), isNull(acoes.removidoEm))).returning({ id: acoes.id });
+      if (!r.length) throw naoEncontrado();
+      await tx.insert(acaoHistorico).values({ id: randomUUID(), acaoId: a.id, metaId: a.metaId, tipo: 'remocao', antes: valoresAcao(a), depois: null, por: u.id, em: agora });
+    });
     return reply.code(204).send();
   });
 
-  // ---------- metas (só admin altera) ----------
+  app.get<{ Params: { id: string } }>('/api/acoes/:id/historico', async (req) =>
+    (await historicoAcoes(eq(acaoHistorico.acaoId, req.params.id))));
+
+  // ---------- metas (responsável e admin, DOCS/adr/ADR-003) ----------
+  // O contribuidor não pode deixar a meta sem o próprio nome no responsável (não transfere a meta para outra pessoa).
+  const continuaDono = async (u: Usuario, responsavel: string) => {
+    if (u.admin) return true;
+    const rs = await db.select({ r: metas.responsavel }).from(metas).where(isNull(metas.removidoEm));
+    return criarCanon([...rs.map((x) => x.r), responsavel]).temPessoa(responsavel, u.vinculo);
+  };
+  // A dependência só aceita áreas que existem no painel.
+  const exigirAreas = async (lista: string[]) => {
+    if (!lista.length) return;
+    const rs = await db.selectDistinct({ a: metas.area }).from(metas).where(isNull(metas.removidoEm));
+    const validas = new Set(rs.map((x) => x.a));
+    const invalidas = lista.filter((a) => !validas.has(a));
+    if (invalidas.length) throw new ErroHttp(400, 'Área desconhecida: ' + invalidas.join(', '));
+  };
+  const metaParaAlterar = async (tx: Tx, id: string) => {
+    const [m] = await tx.select().from(metas).where(and(eq(metas.id, id), isNull(metas.removidoEm))).for('update');
+    if (!m) throw naoEncontrado();
+    return m;
+  };
+
   app.post('/api/metas', async (req, reply) => {
     const u = eu(req);
-    exigirAdmin(u);
     const b = ler(metaBody, req.body);
-    const [{ max }] = await db.select({ max: sql<number>`coalesce(max(${metas.ordem}), 0)::int` }).from(metas);
-    const [m] = await db.insert(metas).values({
-      id: 'M-' + randomUUID().slice(0, 8), ordem: max + 1, area: b.area, sub: b.sub, responsavel: b.responsavel,
-      indicador: b.indicador, meta: b.meta, alvo: b.alvo, unidade: b.unidade, direcao: b.direcao, ciclo: b.ciclo,
-      prazo: b.prazo, statusPe: b.status_pe, detalhe: b.detalhe, fonte: 'Incluída no painel',
-    }).returning();
+    if (!(await continuaDono(u, b.responsavel))) throw negado();
+    await exigirAreas(b.depende_areas);
+    const m = await db.transaction(async (tx) => {
+      const [{ max }] = await tx.select({ max: sql<number>`coalesce(max(${metas.ordem}), 0)::int` }).from(metas);
+      const [nova] = await tx.insert(metas).values({
+        id: 'M-' + randomUUID().slice(0, 8), ordem: max + 1, area: b.area, sub: b.sub, responsavel: b.responsavel,
+        indicador: b.indicador, meta: b.meta, alvo: b.alvo, unidade: b.unidade, direcao: b.direcao, ciclo: b.ciclo,
+        prazo: b.prazo, statusPe: b.status_pe, detalhe: b.detalhe, comoRealizar: b.como_realizar,
+        dependeAreas: b.depende_areas, dependencia: b.depende_areas.length ? b.dependencia : '', fonte: 'Incluída no painel',
+      }).returning();
+      await tx.insert(metaHistorico).values({ id: randomUUID(), metaId: nova.id, tipo: 'inclusao', antes: null, depois: valoresMeta(nova), por: u.id, em: new Date() });
+      return nova;
+    });
     return reply.code(201).send(metaJson(m));
   });
 
   app.patch<{ Params: { id: string } }>('/api/metas/:id', async (req) => {
     const u = eu(req);
-    exigirAdmin(u);
-    const { status_pe, ...b } = ler(metaPatch, req.body);
-    await metaAtiva(req.params.id);
-    const [m] = await db.update(metas)
-      .set({ ...b, ...(status_pe ? { statusPe: status_pe } : {}), editadoEm: new Date(), editadoPor: u.id })
-      .where(eq(metas.id, req.params.id)).returning();
-    return metaJson(m);
+    const { status_pe, como_realizar, depende_areas, dependencia, ...b } = ler(metaPatch, req.body);
+    return db.transaction(async (tx) => {
+      const atual = await metaParaAlterar(tx, req.params.id);
+      if (!(await podeMeta(u, atual))) throw negado();
+      if (b.responsavel !== undefined && !(await continuaDono(u, b.responsavel))) throw negado();
+      if (depende_areas) await exigirAreas(depende_areas);
+      const agora = new Date();
+      const areas = depende_areas ?? atual.dependeAreas;
+      const [m] = await tx.update(metas)
+        .set({
+          ...b,
+          ...(status_pe ? { statusPe: status_pe } : {}),
+          ...(como_realizar !== undefined ? { comoRealizar: como_realizar } : {}),
+          dependeAreas: areas,
+          // sem área, não há dependência a descrever
+          dependencia: areas.length ? (dependencia ?? atual.dependencia) : '',
+          editadoEm: agora, editadoPor: u.id,
+        })
+        .where(eq(metas.id, atual.id)).returning();
+      const antes = valoresMeta(atual), depois = valoresMeta(m);
+      if (JSON.stringify(antes) !== JSON.stringify(depois)) {
+        await tx.insert(metaHistorico).values({ id: randomUUID(), metaId: m.id, tipo: 'edicao', antes, depois, por: u.id, em: agora });
+      }
+      return metaJson(m);
+    });
   });
 
   app.delete<{ Params: { id: string } }>('/api/metas/:id', async (req, reply) => {
     const u = eu(req);
-    exigirAdmin(u);
-    const m = await metaAtiva(req.params.id);
-    const agora = new Date();
     await db.transaction(async (tx) => {
+      const m = await metaParaAlterar(tx, req.params.id);
+      if (!(await podeMeta(u, m))) throw negado();
+      const agora = new Date();
       await tx.update(metas).set({ removidoEm: agora, removidoPor: u.id }).where(eq(metas.id, m.id));
       await tx.update(acoes).set({ removidoEm: agora, removidoPor: u.id }).where(and(eq(acoes.metaId, m.id), isNull(acoes.removidoEm)));
+      await tx.insert(metaHistorico).values({ id: randomUUID(), metaId: m.id, tipo: 'remocao', antes: valoresMeta(m), depois: null, por: u.id, em: agora });
     });
     return reply.code(204).send();
   });
+
+  // Histórico de uma meta, inclusive removida, com as alterações das ações dela: todos os usuários logados leem.
+  app.get<{ Params: { id: string } }>('/api/metas/:id/historico', async (req) => {
+    const rs = await db
+      .select({ h: metaHistorico, nome: usuarios.nomeExibicao, vinculo: vinculos.nome })
+      .from(metaHistorico)
+      .innerJoin(usuarios, eq(usuarios.id, metaHistorico.por))
+      .leftJoin(vinculos, eq(vinculos.usuarioId, metaHistorico.por))
+      .where(eq(metaHistorico.metaId, req.params.id));
+    const daMeta = rs.map(({ h, nome, vinculo }) => ({
+      id: h.id, entidade: 'meta' as const, tipo: h.tipo, antes: h.antes, depois: h.depois, por: h.por, nome: vinculo || nome, em: h.em.toISOString(),
+    }));
+    const dasAcoes = await historicoAcoes(eq(acaoHistorico.metaId, req.params.id));
+    return [...daMeta, ...dasAcoes].sort((x, y) => y.em.localeCompare(x.em));
+  });
+
+  // Metas removidas, com quem removeu e quando, para consultar o histórico depois da remoção.
+  app.get('/api/metas-removidas', async () =>
+    (await db.select().from(metas).where(isNotNull(metas.removidoEm)).orderBy(desc(metas.removidoEm)))
+      .map((m) => ({ ...metaJson(m), removido_em: m.removidoEm!.toISOString(), removido_por: m.removidoPor })));
 }

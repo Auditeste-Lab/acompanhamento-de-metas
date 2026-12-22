@@ -5,6 +5,7 @@ export const PERIODOS = ['T1', 'T2', 'T3', 'T4', 'Ano'] as const;
 
 const texto = (max: number) => z.string().trim().max(max);
 const numero = z.number().finite().nullable();
+const areas = z.array(texto(80).min(1)).max(20).transform((l) => [...new Set(l)]);
 
 export const loginBody = z.object({ login: texto(60).min(1), senha: z.string().min(1).max(200) });
 
@@ -55,6 +56,9 @@ export const metaBody = z.object({
   prazo: z.enum(PERIODOS).default('Ano'),
   status_pe: z.enum(STATUS).default('Não iniciado'),
   detalhe: texto(1000).default(''),
+  como_realizar: texto(2000).default(''),
+  depende_areas: areas.default([]),
+  dependencia: texto(400).default(''),
 });
 
 export const metaPatch = z.object({
@@ -70,4 +74,7 @@ export const metaPatch = z.object({
   prazo: z.enum(PERIODOS),
   status_pe: z.enum(STATUS),
   detalhe: texto(1000),
+  como_realizar: texto(2000),
+  depende_areas: areas,
+  dependencia: texto(400),
 }).partial();

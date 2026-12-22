@@ -1,8 +1,8 @@
-/* Gestão: incluir, editar e remover metas e ações (administrador) e remover ação criada pelo próprio contribuidor.
-   A permissão é validada também no servidor (DOCS/adr/ADR-002). */
+/* Gestão: incluir, editar e remover metas (responsável e administrador), editar ações (administrador)
+   e remover ação criada pelo próprio contribuidor. A permissão é validada também no servidor (DOCS/adr/ADR-002 e ADR-003). */
 (() => {
 'use strict';
-const {S, $, el, btn, aviso, abrir, fechar, erroForm, PESSOAS, PER_NOME, podeRemoverAcao, num} = window.PM;
+const {S, $, el, btn, aviso, abrir, fechar, erroForm, PESSOAS, PER_NOME, podeMeta, podeRemoverAcao, num} = window.PM;
 const STATUS = ['Não iniciado', 'Em andamento', 'Concluído', 'Atrasado'];
 const PRAZOS = [['T1', '1º trimestre'], ['T2', '2º trimestre'], ['T3', '3º trimestre'], ['T4', '4º trimestre'], ['Ano', 'Ano (dez/2027)']];
 const CICLOS = ['Anual', 'Trimestral', 'Mensal', 'Semanal', 'Marco', 'Contínuo'];
@@ -20,21 +20,35 @@ const fm = el('form', 'card'); fm.noValidate = true;
 const f = {
   area: input(), sub: input(), indicador: input(), meta: input(), alvo: input('number'), unidade: input(),
   direcao: select([['max', 'Quanto maior, melhor'], ['min', 'Quanto menor, melhor']]), ciclo: select(CICLOS), prazo: select(PRAZOS),
-  responsavel: input(), status_pe: select(STATUS), detalhe: el('textarea')
+  responsavel: input(), status_pe: select(STATUS), detalhe: el('textarea'),
+  como_realizar: el('textarea'), dependencia: input()
 };
+f.como_realizar.maxLength = 2000; f.dependencia.maxLength = 400;
+f.como_realizar.placeholder = 'Passos, entregas e rotina de acompanhamento que levam ao resultado';
+f.dependencia.placeholder = 'Ex.: previsão de vendas do Comercial até o dia 5';
+const depAreas = window.PM.seletorAreas();
+const ajustarDependencia = () => { f.dependencia.disabled = !depAreas.valor().length; };
+depAreas.el.addEventListener('change', ajustarDependencia);
+const campoAreas = el('div', 'fg');
+const lblAreas = el('span', 'lbl', 'Depende de outra área? Selecione uma ou mais');
+campoAreas.append(lblAreas, depAreas.el);
 f.area.setAttribute('list', 'mt-areas'); f.responsavel.setAttribute('list', 'mt-pessoas'); f.unidade.setAttribute('list', 'mt-unidades');
 f.unidade.placeholder = 'vazio = quantidade';
 const mtTitulo = el('h2', null, 'Nova meta'); mtTitulo.id = 'mt-t';
+const mtPerfil = el('p', 'eyebrow', 'Administrador');
+const mtNota = el('p', 'nota', 'Cada alteração fica no histórico da meta, com o valor anterior.');
 const mtErr = el('p', 'err'); mtErr.id = 'mt-err'; mtErr.hidden = true;
 const mtSalvar = btn('btn btn-g', 'Salvar meta'); mtSalvar.type = 'submit';
 fm.append(
-  linha(null, el('p', 'eyebrow', 'Administrador'), mtTitulo),
+  linha(null, mtPerfil, mtTitulo, mtNota),
   linha('two', campo('mt-area', 'Área', f.area), campo('mt-sub', 'Subgrupo', f.sub)),
   campo('mt-ind', 'Indicador', f.indicador),
   linha('two', campo('mt-meta', 'Meta (como escrita no PE)', f.meta), campo('mt-resp', 'Responsável', f.responsavel)),
   linha('three', campo('mt-alvo', 'Valor numérico', f.alvo), campo('mt-un', 'Unidade', f.unidade), campo('mt-dir', 'Direção', f.direcao)),
   linha('three', campo('mt-ciclo', 'Ciclo', f.ciclo), campo('mt-prazo', 'Prazo', f.prazo), campo('mt-st', 'Status inicial', f.status_pe)),
   campo('mt-det', 'Detalhe', f.detalhe),
+  campo('mt-como', 'Como sua meta será realizada', f.como_realizar),
+  campoAreas, campo('mt-dep', 'Qual a dependência', f.dependencia),
   mtErr,
   linha('acts', btn('btn btn-o', 'Cancelar', () => fechar(dm)), mtSalvar),
   lista('mt-areas', [...new Set(window.PM_METAS.map((m) => m.area))]), lista('mt-pessoas', PESSOAS), lista('mt-unidades', ['R$', '%', 'x', 'º dia útil'])
@@ -43,21 +57,31 @@ dm.append(fm); document.body.append(dm);
 dm.addEventListener('click', (e) => { if (e.target === dm) fechar(dm); });
 let metaEditando = null;
 
-const abrirMeta = (id) => {
+const abrirMeta = (id, foco) => {
   const m = id ? window.PM.M.metaMap.get(id) : null;
+  if (!S.admin && !S.meuNome) { aviso('Escolha seu nome no topo da página para incluir ou editar suas metas.', true); return; }
+  if (m && !podeMeta(m)) return;
   metaEditando = m ? m.id : null;
   mtTitulo.textContent = m ? 'Editar meta' : 'Nova meta';
+  mtPerfil.textContent = S.admin ? 'Administrador' : 'Sua meta';
   Object.entries(f).forEach(([k, c]) => { c.value = m ? (m[k] ?? '') : ''; });
-  if (!m) { f.direcao.value = 'max'; f.ciclo.value = 'Anual'; f.prazo.value = 'Ano'; f.status_pe.value = 'Não iniciado'; }
+  depAreas.definir(m ? m.depende_areas : [], m ? m.area : null);
+  ajustarDependencia();
+  if (!m) { f.direcao.value = 'max'; f.ciclo.value = 'Anual'; f.prazo.value = 'Ano'; f.status_pe.value = 'Não iniciado'; if (!S.admin) f.responsavel.value = S.meuNome; }
   else f.status_pe.value = window.PM_METAS.find((x) => x.id === m.id)?.status_pe || 'Não iniciado';
-  mtErr.hidden = true; abrir(dm); f.area.focus();
+  mtErr.hidden = true; abrir(dm); (f[foco] || f.area).focus();
 };
 fm.addEventListener('submit', async (e) => {
   e.preventDefault();
   const obrig = ['area', 'indicador', 'meta', 'responsavel'].find((k) => !f[k].value.trim());
   if (obrig) { f[obrig].focus(); return; }
+  if (!S.admin && !window.PM.temPessoa(f.responsavel.value, S.meuNome)) {
+    mtErr.textContent = 'Mantenha seu nome no responsável. Para passar a meta a outra pessoa, fale com o administrador.'; mtErr.hidden = false; f.responsavel.focus(); return;
+  }
   const body = {};
   Object.entries(f).forEach(([k, c]) => { body[k] = k === 'alvo' ? num(c.value) : c.value.trim(); });
+  body.depende_areas = depAreas.valor().filter((a) => a !== body.area);
+  if (!body.depende_areas.length) body.dependencia = '';
   mtSalvar.disabled = true;
   try {
     if (metaEditando) await S.api.update('metas', metaEditando, body); else await S.api.add('metas', body);
@@ -134,14 +158,15 @@ const abrirCorrigirCheckin = (c, {un, valor}) => {
   ccQuem.textContent = window.PM.nomeDe(c) + ' · ' + window.PM.quando(c.em);
   ccReal.hidden = !valor && c.realizado == null;
   ccReal.querySelector('label').textContent = 'Realizado' + (un ? ' (' + un + ')' : '');
-  h.status.value = c.status || 'Não iniciado'; h.realizado.value = c.realizado ?? '';
+  h.status.value = c.status || 'Não iniciado';
+  window.PM.prepararValor(h.realizado, un); window.PM.escreverValor(h.realizado, c.realizado);
   h.feito.value = c.feito || ''; h.proximo.value = c.proximo || ''; h.impedimentos.value = c.impedimentos || '';
   ccErr.hidden = true; abrir(dc); h.feito.focus();
 };
 fc.addEventListener('submit', async (e) => {
   e.preventDefault();
   const body = {status: h.status.value, feito: h.feito.value.trim(), proximo: h.proximo.value.trim(), impedimentos: h.impedimentos.value.trim()};
-  if (!ccReal.hidden) body.realizado = num(h.realizado.value);
+  if (!ccReal.hidden) body.realizado = window.PM.lerValor(h.realizado);
   ccSalvar.disabled = true;
   try { await S.api.update('checkins', checkinEditando, body); fechar(dc); fechar($('#dlg-ci')); aviso('Registro corrigido.'); }
   catch (err) { erroForm('#cc-err', err); }
@@ -150,7 +175,7 @@ fc.addEventListener('submit', async (e) => {
 
 // ---------- remoções ----------
 const removerMeta = async (m) => {
-  if (!confirm(`Remover a meta "${m.indicador}" e o plano de ações dela? Ela deixa de aparecer no painel.`)) return;
+  if (!confirm(`Remover a meta "${m.indicador}" e o plano de ações dela? Ela deixa de aparecer no painel; o histórico guarda como ela estava.`)) return;
   try { await S.api.remove('metas', m.id); fechar($('#dlg-ci')); aviso('Meta removida.'); } catch (err) { aviso(err.message, true); }
 };
 const removerAcao = async (a) => {
@@ -163,8 +188,8 @@ const barra = el('div', 'adm'); barra.id = 'ci-adm';
 $('#form-ci').firstElementChild.after(barra);
 window.PM.aoAbrirCheckin = (tipo, id) => {
   barra.replaceChildren();
-  if (tipo === 'm' && S.admin) {
-    const m = window.PM.M.metaMap.get(id);
+  const m = tipo === 'm' ? window.PM.M.metaMap.get(id) : null;
+  if (m && podeMeta(m)) {
     barra.append(el('b', null, 'Gestão da meta'), btn('lnk', 'Editar meta', () => abrirMeta(m.id)), btn('lnk lnk-del', 'Remover meta', () => removerMeta(m)));
   }
   if (tipo === 'a') {
@@ -174,5 +199,5 @@ window.PM.aoAbrirCheckin = (tipo, id) => {
   }
 };
 
-Object.assign(window.PM, {abrirMeta, abrirEditarAcao, abrirCorrigirCheckin});
+Object.assign(window.PM, {abrirMeta, removerMeta, abrirEditarAcao, abrirCorrigirCheckin});
 })();

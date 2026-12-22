@@ -32,6 +32,9 @@
     update: async (c, id, patch) => { const r = await req('PATCH', URLS[c] + '/' + encodeURIComponent(id), patch); await tudo(); return r; },
     remove: async (c, id) => { await req('DELETE', URLS[c] + '/' + encodeURIComponent(id)); await tudo(); },
     correcoes: (checkinId) => req('GET', URLS.checkins + '/' + encodeURIComponent(checkinId) + '/correcoes'),
+    historicoMeta: (metaId) => req('GET', URLS.metas + '/' + encodeURIComponent(metaId) + '/historico'),
+    historicoAcao: (acaoId) => req('GET', URLS.acoes + '/' + encodeURIComponent(acaoId) + '/historico'),
+    metasRemovidas: () => req('GET', '/api/metas-removidas'),
     refresh: tudo,
     sair: async () => { try { await req('POST', '/api/logout'); } finally { location.replace('/login.html'); } }
   };

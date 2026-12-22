@@ -37,9 +37,11 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
-  await db.execute(sql`delete from checkin_correcoes; delete from checkins; delete from vinculos; delete from acoes where extra = true;
-    update metas set removido_em = null, removido_por = null; update acoes set removido_em = null, removido_por = null;`);
-  // QATeste 1 responde por Amanda Man (metas F*); QATeste 2 por Rafael Ramos (metas A*)
+  await db.execute(sql`delete from checkin_correcoes; delete from checkins; delete from vinculos;
+    delete from acao_historico; delete from acoes where extra = true;
+    delete from meta_historico; delete from metas where fonte = 'Incluída no painel';
+    update metas set removido_em = null, removido_por = null, como_realizar = '', depende_areas = '{}', dependencia = '';
+    update acoes set removido_em = null, removido_por = null;`);  // QATeste 1 responde por Amanda Man (metas F*); QATeste 2 por Rafael Ramos (metas A*)
   expect((await chamar(qa1, 'PUT', '/api/vinculos/u-qateste1', { nome: 'Amanda Man' })).statusCode).toBe(200);
   expect((await chamar(qa2, 'PUT', '/api/vinculos/u-qateste2', { nome: 'Rafael Ramos' })).statusCode).toBe(200);
 });
@@ -189,6 +191,25 @@ describe('ações', () => {
     expect((await chamar(qa1, 'PATCH', '/api/acoes/F1-T1', { acao: 'x' })).statusCode).toBe(403);
   });
 
+  it('inclusão, edição e remoção de ação guardam os valores anteriores', async () => {
+    const a = (await chamar(qa1, 'POST', '/api/acoes', { meta_id: 'F1', periodo: 'T1', acao: 'Fechar 3 contratos', alvo: 3 })).json();
+    await chamar(admin, 'PATCH', `/api/acoes/${a.id}`, { alvo: 5, acao: 'Fechar 5 contratos' });
+    expect((await chamar(qa1, 'DELETE', `/api/acoes/${a.id}`)).statusCode).toBe(204);
+    const h = (await chamar(qa2, 'GET', `/api/acoes/${a.id}/historico`)).json();
+    expect(h.map((x: { tipo: string }) => x.tipo)).toEqual(['remocao', 'edicao', 'inclusao']);
+    expect(h[1]).toMatchObject({ antes: { alvo: 3, acao: 'Fechar 3 contratos' }, depois: { alvo: 5, acao: 'Fechar 5 contratos' }, por: 'u-admin' });
+    expect(h[0]).toMatchObject({ antes: { alvo: 5 }, depois: null, por: 'u-qateste1', nome: 'Amanda Man' });
+    const daMeta = (await chamar(qa2, 'GET', '/api/metas/F1/historico')).json();
+    expect(daMeta.filter((x: { entidade: string }) => x.entidade === 'acao')).toHaveLength(3);
+  });
+
+  it('edição de ação recusada não gera histórico', async () => {
+    expect((await chamar(qa1, 'PATCH', '/api/acoes/F1-T1', { alvo: 1 })).statusCode).toBe(403);
+    expect((await chamar(qa1, 'DELETE', '/api/acoes/F1-T1')).statusCode).toBe(403);
+    expect((await chamar(admin, 'GET', '/api/acoes/F1-T1/historico')).json()).toHaveLength(0);
+    expect((await chamar(null, 'GET', '/api/acoes/F1-T1/historico')).statusCode).toBe(401);
+  });
+
   it('admin edita e remove qualquer ação', async () => {
     expect((await chamar(admin, 'PATCH', '/api/acoes/A01-Ano', { acao: 'Editada' })).json()).toMatchObject({ acao: 'Editada' });
     expect((await chamar(admin, 'DELETE', '/api/acoes/A01-Ano')).statusCode).toBe(204);
@@ -200,10 +221,102 @@ describe('ações', () => {
 describe('metas', () => {
   const nova = { area: 'Teste', responsavel: 'Amanda Man', indicador: 'Meta de teste', meta: '10', alvo: 10 };
 
-  it('contribuidor não inclui, edita nem remove meta, nem a própria', async () => {
+  const historico = async (id: string) => (await chamar(qa2, 'GET', `/api/metas/${id}/historico`)).json();
+
+  it('contribuidor inclui meta em que é responsável e a inclusão entra no histórico', async () => {
+    const r = await chamar(qa1, 'POST', '/api/metas', nova);
+    expect(r.statusCode).toBe(201);
+    const h = await historico(r.json().id);
+    expect(h).toHaveLength(1);
+    expect(h[0]).toMatchObject({ tipo: 'inclusao', antes: null, depois: { alvo: 10, meta: '10' }, por: 'u-qateste1', nome: 'Amanda Man' });
+  });
+
+  it('contribuidor não inclui meta com outro responsável', async () => {
+    expect((await chamar(qa1, 'POST', '/api/metas', { ...nova, responsavel: 'Rafael Ramos' })).statusCode).toBe(403);
+  });
+
+  it('contribuidor sem vínculo não inclui, edita nem remove meta', async () => {
+    await db.execute(sql`delete from vinculos where usuario_id = 'u-qateste1'`);
     expect((await chamar(qa1, 'POST', '/api/metas', nova)).statusCode).toBe(403);
     expect((await chamar(qa1, 'PATCH', '/api/metas/F1', { meta: 'x' })).statusCode).toBe(403);
     expect((await chamar(qa1, 'DELETE', '/api/metas/F1')).statusCode).toBe(403);
+  });
+
+  it('contribuidor edita a própria meta e o histórico guarda o valor e o texto anteriores', async () => {
+    const m = (await chamar(qa1, 'POST', '/api/metas', { ...nova, unidade: 'R$', alvo: 750000, meta: 'R$ 750 mil' })).json();
+    const p = await chamar(qa1, 'PATCH', `/api/metas/${m.id}`, { alvo: 800000, meta: 'R$ 800 mil' });
+    expect(p.statusCode).toBe(200);
+    expect(p.json()).toMatchObject({ alvo: 800000, meta: 'R$ 800 mil' });
+    const [ed] = await historico(m.id);
+    expect(ed).toMatchObject({ tipo: 'edicao', antes: { alvo: 750000, meta: 'R$ 750 mil', unidade: 'R$' }, depois: { alvo: 800000, meta: 'R$ 800 mil' }, por: 'u-qateste1' });
+  });
+
+  it('edição sem mudança não gera histórico', async () => {
+    const m = (await chamar(qa1, 'POST', '/api/metas', nova)).json();
+    expect((await chamar(qa1, 'PATCH', `/api/metas/${m.id}`, { meta: '10' })).statusCode).toBe(200);
+    expect(await historico(m.id)).toHaveLength(1);
+  });
+
+  it('contribuidor não edita nem remove meta de outra pessoa', async () => {
+    expect((await chamar(qa1, 'PATCH', '/api/metas/A01', { meta: 'x' })).statusCode).toBe(403);
+    expect((await chamar(qa1, 'DELETE', '/api/metas/A01')).statusCode).toBe(403);
+    expect(await historico('A01')).toHaveLength(0);
+  });
+
+  it('contribuidor não transfere a própria meta para outra pessoa', async () => {
+    const m = (await chamar(qa1, 'POST', '/api/metas', nova)).json();
+    expect((await chamar(qa1, 'PATCH', `/api/metas/${m.id}`, { responsavel: 'Rafael Ramos' })).statusCode).toBe(403);
+    expect(await historico(m.id)).toHaveLength(1);
+    expect((await chamar(qa1, 'PATCH', `/api/metas/${m.id}`, { responsavel: 'Amanda Man e Rafael Ramos' })).statusCode).toBe(200);
+  });
+
+  it('contribuidor remove a própria meta e o histórico guarda o que ela era', async () => {
+    expect((await chamar(qa1, 'DELETE', '/api/metas/F1')).statusCode).toBe(204);
+    const metas = (await chamar(qa2, 'GET', '/api/metas')).json();
+    expect(metas.some((m: { id: string }) => m.id === 'F1')).toBe(false);
+    const [rem] = await historico('F1');
+    expect(rem).toMatchObject({ tipo: 'remocao', depois: null, por: 'u-qateste1', antes: { responsavel: 'Amanda Man' } });
+    const removidas = (await chamar(qa2, 'GET', '/api/metas-removidas')).json();
+    expect(removidas.find((m: { id: string }) => m.id === 'F1')).toMatchObject({ removido_por: 'u-qateste1' });
+    expect((await chamar(qa1, 'PATCH', '/api/metas/F1', { meta: 'x' })).statusCode).toBe(404);
+  });
+
+  it('responsável descreve como a meta será realizada e o texto anterior fica no histórico', async () => {
+    await chamar(qa1, 'PATCH', '/api/metas/F1', { como_realizar: 'Revisão mensal de margem' });
+    const p = await chamar(qa1, 'PATCH', '/api/metas/F1', { como_realizar: 'Revisão quinzenal de margem por cliente' });
+    expect(p.json()).toMatchObject({ como_realizar: 'Revisão quinzenal de margem por cliente' });
+    const [ed] = await historico('F1');
+    expect(ed).toMatchObject({ tipo: 'edicao', antes: { como_realizar: 'Revisão mensal de margem' }, depois: { como_realizar: 'Revisão quinzenal de margem por cliente' } });
+  });
+
+  it('responsável marca dependência de mais de uma área; sem área, a descrição é limpa', async () => {
+    const p = await chamar(qa1, 'PATCH', '/api/metas/F1', { depende_areas: ['Comercial', 'Marketing', 'Comercial'], dependencia: 'Previsão de vendas até o dia 5' });
+    expect(p.statusCode).toBe(200);
+    expect(p.json()).toMatchObject({ depende_areas: ['Comercial', 'Marketing'], dependencia: 'Previsão de vendas até o dia 5' });
+    const q = await chamar(qa1, 'PATCH', '/api/metas/F1', { depende_areas: [] });
+    expect(q.json()).toMatchObject({ depende_areas: [], dependencia: '' });
+    const [ed] = await historico('F1');
+    expect(ed).toMatchObject({ antes: { depende_areas: ['Comercial', 'Marketing'], dependencia: 'Previsão de vendas até o dia 5' }, depois: { depende_areas: [], dependencia: '' } });
+    const n = await chamar(qa1, 'POST', '/api/metas', { ...nova, dependencia: 'sem área' });
+    expect(n.json()).toMatchObject({ depende_areas: [], dependencia: '' });
+  });
+
+  it('rejeita dependência de área que não existe', async () => {
+    expect((await chamar(qa1, 'PATCH', '/api/metas/F1', { depende_areas: ['Área inventada'] })).statusCode).toBe(400);
+    expect((await chamar(qa1, 'POST', '/api/metas', { ...nova, depende_areas: ['Área inventada'] })).statusCode).toBe(400);
+    expect(await historico('F1')).toHaveLength(0);
+  });
+
+  it('contribuidor não altera como será realizada nem a dependência de meta de outra pessoa', async () => {
+    expect((await chamar(qa1, 'PATCH', '/api/metas/A01', { como_realizar: 'x' })).statusCode).toBe(403);
+    expect((await chamar(qa1, 'PATCH', '/api/metas/A01', { depende_areas: ['Comercial'], dependencia: 'x' })).statusCode).toBe(403);
+    expect((await chamar(qa2, 'GET', '/api/metas')).json().find((m: { id: string }) => m.id === 'A01'))
+      .toMatchObject({ como_realizar: '', depende_areas: [] });
+  });
+
+  it('histórico e metas removidas exigem login', async () => {
+    expect((await chamar(null, 'GET', '/api/metas/F1/historico')).statusCode).toBe(401);
+    expect((await chamar(null, 'GET', '/api/metas-removidas')).statusCode).toBe(401);
   });
 
   it('admin inclui, edita e remove meta; remoção leva o plano junto', async () => {
@@ -211,6 +324,7 @@ describe('metas', () => {
     expect(m.statusCode).toBe(201);
     expect((await chamar(admin, 'PATCH', `/api/metas/${m.json().id}`, { meta: '20', status_pe: 'Concluído' })).json())
       .toMatchObject({ meta: '20', status_pe: 'Concluído' });
+    expect((await historico(m.json().id)).map((h: { tipo: string }) => h.tipo)).toEqual(['edicao', 'inclusao']);
     expect((await chamar(admin, 'DELETE', '/api/metas/F1')).statusCode).toBe(204);
     const acoes = (await chamar(qa1, 'GET', '/api/acoes')).json();
     expect(acoes.some((a: { meta_id: string }) => a.meta_id === 'F1')).toBe(false);

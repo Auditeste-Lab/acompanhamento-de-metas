@@ -100,6 +100,7 @@ const renderTabela = () => {
     const c1 = el('td', 'ind'); const t = el('b', null, m.indicador);
     if (temPessoa(m.responsavel, S.meuNome)) t.append(el('span', 'mine-tag', 'minha'));
     c1.append(t, el('small', null, 'Meta: ' + m.meta));
+    const selo = window.PM.seloDependencia(m); if (selo) c1.append(selo);
     const c3 = el('td'); c3.append(el('span', 'tag', m.ciclo), ' ', el('span', 'tag cy', PER_CURTO[m.prazo]));
     if (m.vencida) c3.append(el('br'), el('span', 'tag late', 'Prazo vencido'));
     const c4 = el('td', 'avc'); const t4 = el('div', 't');
@@ -168,7 +169,7 @@ $('#expandir').addEventListener('click', () => { S.fechados.clear(); renderTabel
 
 const renderGestao = () => {
   const head = $('#metas .head');
-  if (S.admin && !$('#nova-meta')) { const b = btn('btn btn-g', '+ Nova meta', () => window.PM.abrirMeta(null)); b.id = 'nova-meta'; head.append(b); }
+  if ((S.admin || S.meuNome) && !$('#nova-meta')) { const b = btn('btn btn-g', '+ Nova meta', () => window.PM.abrirMeta(null)); b.id = 'nova-meta'; head.append(b); }
 };
 
 window.PM.renderPagina = () => { M = window.PM.M; renderHero(); renderAreas(); renderTabela(); renderTri(); renderFeed(); renderGestao(); };

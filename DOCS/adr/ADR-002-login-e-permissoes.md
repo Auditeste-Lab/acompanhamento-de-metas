@@ -1,6 +1,6 @@
 # ADR-002 — Login e permissões (protótipo de apresentação)
 
-- **Status:** Accepted
+- **Status:** Accepted, alterado pelo ADR-003 (metas)
 - **Data:** 2026-12-18
 
 ## Contexto
@@ -28,7 +28,8 @@ A primeira versão será apresentada como protótipo, sem depender de terceiros 
 | Registrar check-in | Só nas próprias metas/ações | Qualquer |
 | Criar ação | Só nas próprias metas | Qualquer |
 | Remover ação criada pelo time | Só nas próprias metas | Qualquer |
-| Incluir, editar e remover metas e ações do catálogo | Não | Sim |
+| Incluir, editar e remover metas | Só as próprias, com histórico (ADR-003) | Sim |
+| Editar e remover ações do catálogo | Não | Sim |
 | Corrigir ou remover check-in | Não | Sim |
 | Definir vínculo | Só o próprio | Qualquer |
 

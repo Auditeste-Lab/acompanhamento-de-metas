@@ -1,0 +1,1 @@
+ALTER TABLE "metas" DROP COLUMN "depende_area";

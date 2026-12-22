@@ -41,10 +41,11 @@ Contas locais (senhas no `.env`, fora do Git): `admin`, `qateste1`, `qateste2`.
 | Ver tudo | Sim | Sim |
 | Check-in e nova ação | Só nas próprias metas (via "Quem é você?") | Qualquer |
 | Remover ação | Só as que ele criou, nas próprias metas | Qualquer |
-| Incluir, editar, remover metas e ações do catálogo | Não | Sim |
+| Incluir, editar, remover metas | Só as próprias, sem tirar o próprio nome do responsável (ADR-003) | Qualquer |
+| Editar e remover ações do catálogo | Não | Sim |
 | Corrigir ou remover check-in | Não | Sim |
 
-Remoções são lógicas. Correções de check-in mantêm autor e data originais e gravam "antes / depois" na tabela `checkin_correcoes`; o histórico mostra "era X, virou Y".
+Remoções são lógicas. Correções de check-in mantêm autor e data originais e gravam "antes / depois" na tabela `checkin_correcoes`; o histórico mostra "era X, virou Y". Inclusão, edição e remoção de metas gravam "antes / depois" em `meta_historico`; o bloco "Histórico da meta" mostra os valores anteriores, e a Minha área lista as metas removidas.
 
 ## Feito até agora
 
@@ -54,8 +55,10 @@ Remoções são lógicas. Correções de check-in mantêm autor e data originais
 4. Visão geral e Minha área com dados reais, atualização a cada 20 segundos.
 5. Gestão do administrador (metas, ações, check-ins).
 6. Correção de check-in com histórico de valores anteriores.
-7. 26 testes de permissão, incluindo negativos.
+7. 40 testes de permissão, incluindo negativos.
 8. Deploy no Railway.
+9. Contribuidor inclui, edita e remove as próprias metas, com histórico "era / virou" (ADR-003). Só no QA local por enquanto.
+10. "Como sua meta será realizada", dependência de uma ou mais áreas (seletor com filtro, também no registro), histórico das ações e valor em R$ com centavos (ADR-004). Só no QA local por enquanto.
 
 ## Próximos passos possíveis
 

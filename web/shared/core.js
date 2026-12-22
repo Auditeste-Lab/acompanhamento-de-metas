@@ -34,6 +34,31 @@ const quando = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLo
 const iniciais = (n) => String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join('') || '?';
 const media = (xs) => xs.length ? Math.round(xs.reduce((s, x) => s + x, 0) / xs.length) : 0;
 const num = (s) => { s = String(s ?? '').trim().replace(',', '.'); return s === '' || isNaN(Number(s)) ? null : Number(s); };
+// campo de valor: em R$ usa máscara de real com centavos (digitar 123456 mostra R$ 1.234,56); nas outras unidades, número simples
+const BRL = new Intl.NumberFormat('pt-BR', {style: 'currency', currency: 'BRL'});
+const mascarar = (inp) => {
+  if (inp.dataset.mascara) return;
+  inp.dataset.mascara = '1';
+  inp.addEventListener('input', () => {
+    if (!inp.dataset.brl) return;
+    const d = inp.value.replace(/\D/g, '').replace(/^0+/, '');
+    inp.value = d ? BRL.format(Number(d) / 100) : '';
+  });
+};
+const prepararValor = (inp, un) => {
+  mascarar(inp);
+  const brl = un === 'R$';
+  inp.dataset.brl = brl ? '1' : '';
+  inp.type = brl ? 'text' : 'number';
+  inp.inputMode = brl ? 'numeric' : 'decimal';
+  inp.placeholder = brl ? 'R$ 0,00' : '';
+};
+const escreverValor = (inp, v) => { inp.value = v == null || v === '' ? '' : (inp.dataset.brl ? BRL.format(Number(v)) : String(v)); };
+const lerValor = (inp) => {
+  if (!inp.dataset.brl) return num(inp.value);
+  const d = inp.value.replace(/\D/g, '');
+  return d ? Number(d) / 100 : null;
+};
 
 // ---------- pessoas ----------
 const separa = (txt) => String(txt || '').split(/\s+e\s+|\s*·\s*|\s*,\s*|\s*\/\s*/).map((s) => s.trim()).filter(Boolean);
@@ -187,7 +212,8 @@ const abrirCheckin = (tipo, id) => {
   $('#ci-real-w').hidden = !campoValor;
   $('#ci-real-l').textContent = a && a.valor ? 'Valor realizado nesta ação' : 'Realizado até agora';
   $('#ci-un').textContent = alvo != null ? '(meta: ' + fmt(alvo, un) + (m.direcao === 'min' && !a ? ', quanto menor, melhor' : '') + ')' : (a && a.valor ? (un === 'R$' ? '(em R$, soma na meta de ' + fmt(m.alvo, un) + ')' : '(soma na meta de ' + fmt(m.alvo, un) + ')') : '');
-  $('#ci-status').value = (a || m).status; $('#ci-real').value = (a || m).realizado ?? '';
+  $('#ci-status').value = (a || m).status;
+  prepararValor($('#ci-real'), un); escreverValor($('#ci-real'), (a || m).realizado);
   ['#ci-feito', '#ci-prox', '#ci-imp'].forEach((s) => { $(s).value = ''; });
   $('#ci-err').hidden = true;
   const ref = tipo + ':' + id;
@@ -205,6 +231,8 @@ const abrirCheckin = (tipo, id) => {
     }
     return it;
   }) : [el('p', 'vz', 'Nenhum registro ainda.')]));
+  carregarHistorico(histMeta, tipo, id, a ? !a.extra : m.fonte !== 'Incluída no painel');
+  depEditor.hidden = true; renderCiInfo(m);
   if (window.PM.aoAbrirCheckin) window.PM.aoAbrirCheckin(tipo, id);
   abrir($('#dlg-ci'));
 };
@@ -236,6 +264,156 @@ const linkCorrecoes = (c, un) => {
   w.append(b);
   return w;
 };
+// ---------- histórico de metas e ações: inclusão, edições ("era X, virou Y") e remoção ----------
+const HIST = {
+  meta: {
+    nome: 'meta',
+    campos: [['indicador', 'Indicador'], ['meta', 'Meta'], ['alvo', 'Valor numérico'], ['unidade', 'Unidade'], ['direcao', 'Direção'],
+      ['responsavel', 'Responsável'], ['area', 'Área'], ['sub', 'Subgrupo'], ['ciclo', 'Ciclo'], ['prazo', 'Prazo'], ['status_pe', 'Status'],
+      ['detalhe', 'Detalhe'], ['como_realizar', 'Como será realizada'], ['depende_areas', 'Depende das áreas'], ['dependencia', 'Dependência']],
+    resumo: ['indicador', 'meta', 'alvo', 'responsavel', 'prazo', 'depende_areas', 'dependencia']
+  },
+  acao: {
+    nome: 'ação',
+    campos: [['acao', 'Ação'], ['periodo', 'Período'], ['alvo', 'Meta do período'], ['unidade', 'Unidade'], ['responsavel', 'Responsável'], ['status', 'Status']],
+    resumo: ['acao', 'periodo', 'alvo', 'responsavel']
+  }
+};
+const valorHist = (k, v, un) => {
+  if (Array.isArray(v)) return v.length ? v.join(', ') : '(nenhuma)';
+  if (k === 'alvo') return fmt(v, un);
+  if (k === 'direcao') return v === 'min' ? 'quanto menor, melhor' : 'quanto maior, melhor';
+  if (k === 'prazo' || k === 'periodo') return PER_NOME[v] || v || '(vazio)';
+  return v ? '“' + v + '”' : '(vazio)';
+};
+const TIPO_HIST = {inclusao: 'incluída', edicao: 'editada', remocao: 'removida'};
+const itemHistorico = (x) => {
+  const def = HIST[x.entidade || 'meta'];
+  const it = el('div', 'it');
+  const titulo = (x.entidade === 'acao' ? 'Ação ' + TIPO_HIST[x.tipo] : TIPO_HIST[x.tipo][0].toUpperCase() + TIPO_HIST[x.tipo].slice(1));
+  it.append(el('span', 'h', titulo + ' por ' + x.nome + ' · ' + quando(x.em)));
+  const corpo = el('div', 'corr');
+  if (x.tipo === 'edicao') {
+    const igual = (p, q) => JSON.stringify(p ?? '') === JSON.stringify(q ?? '');
+    def.campos.filter(([k]) => !igual(x.antes[k], x.depois[k])).forEach(([k, rot]) => {
+      const p = el('span', 'corr-it'); p.append(el('b', null, rot + ': '), 'era ' + valorHist(k, x.antes[k], x.antes.unidade) + ', virou ' + valorHist(k, x.depois[k], x.depois.unidade));
+      corpo.append(p);
+    });
+  } else {
+    const v = x.tipo === 'remocao' ? x.antes : x.depois;
+    corpo.append(el('span', 'corr-it', (x.tipo === 'remocao' ? 'Como a ' + def.nome + ' estava ao ser removida:' : 'Como a ' + def.nome + ' foi incluída:')));
+    def.resumo.filter((k) => v[k] != null && v[k] !== '' && !(Array.isArray(v[k]) && !v[k].length)).forEach((k) => {
+      const p = el('span', 'corr-it'); p.append(el('b', null, def.campos.find(([c]) => c === k)[1] + ': '), valorHist(k, v[k], v.unidade)); corpo.append(p);
+    });
+  }
+  it.append(corpo);
+  return it;
+};
+// Preenche `box` com o histórico da meta (com as ações dela) ou de uma ação. `doCatalogo`: veio da carga do PE.
+const carregarHistorico = async (box, tipo, id, doCatalogo) => {
+  const titulo = tipo === 'a' ? 'Histórico da ação' : 'Histórico da meta';
+  const chave = tipo + ':' + id;
+  box.replaceChildren(el('h4', null, titulo), el('p', 'vz', 'Carregando…'));
+  box.dataset.ref = chave;
+  try {
+    const lista = await (tipo === 'a' ? S.api.historicoAcao(id) : S.api.historicoMeta(id));
+    if (box.dataset.ref !== chave) return;
+    const vazio = doCatalogo ? 'Nenhuma alteração. Está como veio do Planejamento Estratégico.' : 'Nenhuma alteração registrada.';
+    box.replaceChildren(el('h4', null, titulo), ...(lista.length ? lista.map(itemHistorico) : [el('p', 'vz', vazio)]));
+  } catch (err) {
+    if (box.dataset.ref === chave) box.replaceChildren(el('h4', null, titulo), el('p', 'vz', 'Não foi possível carregar o histórico.'));
+  }
+};
+const carregarHistoricoMeta = (box, metaId, doCatalogo) => carregarHistorico(box, 'm', metaId, doCatalogo);
+const histMeta = el('div', 'hist'); histMeta.id = 'ci-hist-meta';
+$('#form-ci').append(histMeta);
+
+// ---------- dependência de outra área e "como será realizada" ----------
+const areasDe = (m) => (m && m.depende_areas) || [];
+const seloDependencia = (m) => {
+  const areas = areasDe(m);
+  if (!areas.length) return null;
+  const d = el('span', 'dep');
+  d.append(el('b', null, 'Depende de ' + areas.join(' · ')));
+  if (m.dependencia) d.append(el('span', null, m.dependencia));
+  return d;
+};
+// Seletor de áreas com filtro e escolha múltipla (diálogo da meta e registro).
+const seletorAreas = () => {
+  const box = el('div', 'sel-areas');
+  const chips = el('div', 'sel-chips');
+  const filtro = el('input'); filtro.type = 'search'; filtro.placeholder = 'Filtrar áreas…'; filtro.setAttribute('aria-label', 'Filtrar áreas');
+  const lista = el('div', 'sel-lista'); lista.setAttribute('role', 'group'); lista.setAttribute('aria-label', 'Áreas');
+  let todas = [], marcadas = new Set();
+  const mudou = () => { desenharChips(); box.dispatchEvent(new Event('change')); };
+  const desenharChips = () => chips.replaceChildren(...(marcadas.size
+    ? todas.filter((a) => marcadas.has(a)).map((a) => btn('chip', a + ' ×', () => { marcadas.delete(a); desenharLista(); mudou(); }, 'Tirar ' + a))
+    : [el('span', 'vz', 'Nenhuma área selecionada')]));
+  const desenharLista = () => {
+    const q = filtro.value.trim().toLowerCase();
+    const vis = todas.filter((a) => !q || a.toLowerCase().includes(q));
+    lista.replaceChildren(...(vis.length ? vis.map((a) => {
+      const l = el('label', 'sel-op'), c = el('input'); c.type = 'checkbox'; c.checked = marcadas.has(a);
+      c.addEventListener('change', () => { c.checked ? marcadas.add(a) : marcadas.delete(a); mudou(); });
+      l.append(c, a); return l;
+    }) : [el('span', 'vz', 'Nenhuma área com esse nome')]));
+  };
+  filtro.addEventListener('input', desenharLista);
+  filtro.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
+  box.append(chips, filtro, lista);
+  return {
+    el: box,
+    valor: () => todas.filter((a) => marcadas.has(a)),
+    // `propria`: área da meta, que não aparece como dependência
+    definir: (sel, propria) => {
+      todas = [...new Set([...window.PM_METAS.map((m) => m.area), ...(sel || [])])].filter((a) => a && a !== propria).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+      marcadas = new Set((sel || []).filter((a) => todas.includes(a)));
+      filtro.value = ''; desenharChips(); desenharLista();
+    }
+  };
+};
+
+const ciInfo = el('div', 'ci-info'); ciInfo.id = 'ci-info';
+$('#ci-sub').after(ciInfo);
+const depSel = seletorAreas();
+const depTxt = el('input'); depTxt.id = 'ci-dep-txt'; depTxt.maxLength = 400; depTxt.placeholder = 'Ex.: previsão de vendas do Comercial até o dia 5';
+depTxt.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
+const depErr = el('p', 'err'); depErr.id = 'ci-dep-err'; depErr.hidden = true;
+const depEditor = el('div', 'dep-editor'); depEditor.hidden = true;
+const depLbl = el('label', null, 'Qual a dependência'); depLbl.htmlFor = 'ci-dep-txt';
+const depSalvar = btn('btn btn-g', 'Salvar dependência');
+const depTxtW = el('div', 'fg'); depTxtW.append(depLbl, depTxt);
+const depActs = el('div', 'acts'); depActs.append(btn('btn btn-o', 'Cancelar', () => { depEditor.hidden = true; }), depSalvar);
+depEditor.append(el('b', null, 'De quais áreas a meta depende?'), depSel.el, depTxtW, depErr, depActs);
+const ajustarDepTxt = () => { depTxt.disabled = !depSel.valor().length; };
+depSel.el.addEventListener('change', ajustarDepTxt);
+let depMeta = null;
+const abrirEditorDep = (m) => {
+  depMeta = m.id; depSel.definir(areasDe(m), m.area); depTxt.value = m.dependencia || '';
+  ajustarDepTxt(); depErr.hidden = true; depEditor.hidden = false;
+};
+depSalvar.addEventListener('click', async () => {
+  const areas = depSel.valor();
+  depSalvar.disabled = true;
+  try {
+    await S.api.update('metas', depMeta, {depende_areas: areas, dependencia: areas.length ? depTxt.value.trim() : ''});
+    depEditor.hidden = true; aviso(areas.length ? 'Dependência salva.' : 'Dependência removida.');
+    const m = M.metaMap.get(depMeta); if (m) renderCiInfo(m);
+    if (S.ref) carregarHistorico(histMeta, S.ref.tipo, S.ref.id, false);
+  } catch (err) { erroForm('#ci-dep-err', err); }
+  depSalvar.disabled = false;
+});
+const renderCiInfo = (m) => {
+  const linha = el('div', 'dep-linha');
+  const selo = seloDependencia(m); if (selo) linha.append(selo);
+  if (podeMeta(m)) linha.append(btn('lnk', areasDe(m).length ? 'Editar dependência' : '+ Depende de outra área', () => abrirEditorDep(m)));
+  const out = [];
+  if (linha.childNodes.length) out.push(linha);
+  out.push(depEditor);
+  if (m.como_realizar) { const p = el('p', 'como'); p.append(el('b', null, 'Como será realizada: '), m.como_realizar); out.push(p); }
+  ciInfo.replaceChildren(...out);
+};
+
 const removerCheckin = async (c) => {
   if (!confirm('Remover este registro do histórico? Ele deixa de contar no avanço.')) return;
   try { await S.api.remove('checkins', c.id); fechar($('#dlg-ci')); aviso('Registro removido.'); }
@@ -248,7 +426,7 @@ $('#form-ci').addEventListener('submit', async (e) => {
   if (!S.ref || !S.api) { $('#ci-err').hidden = false; return; }
   const feito = $('#ci-feito').value.trim(), proximo = $('#ci-prox').value.trim(), imp = $('#ci-imp').value.trim();
   const row = {ref: S.ref.tipo + ':' + S.ref.id, tipo: S.ref.tipo, meta_id: S.ref.meta, status: $('#ci-status').value,
-    realizado: $('#ci-real-w').hidden ? null : num($('#ci-real').value), feito: feito.slice(0, 800), proximo: proximo.slice(0, 600), impedimentos: imp.slice(0, 600),
+    realizado: $('#ci-real-w').hidden ? null : lerValor($('#ci-real')), feito: feito.slice(0, 800), proximo: proximo.slice(0, 600), impedimentos: imp.slice(0, 600),
     por: S.uid || '', nome: S.meuNome || '', em: new Date().toISOString()};
   $('#ci-save').disabled = true;
   try { await S.api.add('checkins', row); fechar($('#dlg-ci')); aviso('Check-in salvo e visível para o time.'); }
@@ -302,7 +480,7 @@ const conectar = async () => {
 window.PM = {
   S, get M() { return M; }, $, $$, el, btn, bar, st, fmt, quando, iniciais, media, num, COR, PER, PER_NOME, PER_CURTO, PER_SUB, AGORA,
   separa, canon, temPessoa, PESSOAS, podeMeta, podeAcao, podeRemoverAcao, nomeDe, progCards, rotuloRef, blocoTexto, itemFeed,
-  render, aviso, abrir, fechar, erroForm, abrirQuem, abrirCheckin, abrirNovaAcao, conectar
+  render, aviso, abrir, fechar, erroForm, abrirQuem, abrirCheckin, abrirNovaAcao, conectar, carregarHistorico, carregarHistoricoMeta, seloDependencia, seletorAreas, prepararValor, escreverValor, lerValor
 };
 $('#sair-btn')?.addEventListener('click', () => window.PM_API && window.PM_API.sair());
 })();
