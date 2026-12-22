@@ -25,6 +25,7 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 - Testes de permissão no servidor, incluindo os casos negativos
 - Configuração de deploy no Railway com healthcheck em `/saude`; aplicação publicada no workspace Governança com Postgres
 - Documentação inicial em `DOCS/`: ponto de partida, roadmap e decisões de stack, login e permissões
+- `DOCS/CONTEXTO.md`: estado atual do projeto em uma página, para retomar em uma nova sessão
 - Decisão de acesso para o protótipo: três contas fixas (Administrador, QATeste 1, QATeste 2); o Administrador inclui, edita e remove tudo
 - Protótipo de handoff movido para `DOCS/prototipo/`
 - Regras do projeto para o Cursor em `.cursor/rules/`

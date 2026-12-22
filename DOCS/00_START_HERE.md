@@ -4,6 +4,7 @@ Painel interno da Auditeste para acompanhar as metas do Planejamento Estratégic
 
 ## Leitura recomendada
 
+0. `CONTEXTO.md` — estado atual do projeto, em uma página
 1. `prototipo/README.md` — o que é o produto, telas e identidade visual
 2. `prototipo/REGRAS-DE-NEGOCIO.md` — cálculos, status e permissões
 3. `prototipo/dados/MODELO-DE-DADOS.md` — entidades e API
