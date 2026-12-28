@@ -277,6 +277,31 @@ dialog.dlg::backdrop{background:rgba(3,16,24,.66)}
 .login{min-height:100vh;display:grid;place-items:center;padding:24px;background:var(--navy)}
 .login .card{width:min(420px,100%)}
 .login .pm-logo{width:150px;margin-bottom:.4rem}
+.login-split{grid-template-columns:minmax(380px,.9fr) minmax(420px,1.1fr);place-items:stretch;padding:0}
+.login-pane{position:relative;display:grid;place-items:center;padding:32px 24px 64px;background:radial-gradient(900px 420px at 0% 0%,#e8f3da,transparent 58%),linear-gradient(180deg,#f7f9f7 0%,#eef2f0 100%)}
+.login-card{border:1px solid #e3e7ea;box-shadow:0 20px 50px -30px rgba(5,31,44,.45)}
+.login-t{margin:0 0 .2rem;font-size:2rem;font-weight:800;letter-spacing:-.03em;color:var(--navy)}
+.card .lnk{color:var(--green-d)}
+.card .lnk:hover{border-bottom-color:var(--green-d)}
+.btn-bloco{width:100%}
+.login-alt{margin:0;text-align:center;font-size:.86rem;color:var(--ink-2)}
+.login-rod{position:absolute;left:0;right:0;bottom:18px;margin:0;text-align:center;font-size:.78rem;color:var(--ink-2)}
+.senha-w{position:relative}
+.card .senha-w input{padding-right:46px}
+.olho{position:absolute;top:50%;right:6px;transform:translateY(-50%);width:34px;height:34px;border:0;border-radius:8px;cursor:pointer;color:var(--ink-2);background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234a5d68' stroke-width='1.8'%3E%3Cpath d='M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z'/%3E%3Ccircle cx='12' cy='12' r='2.5'/%3E%3C/svg%3E") center/18px no-repeat}
+.olho[aria-pressed=true]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234f8a16' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M3 3l18 18M10.5 6.2A10.7 10.7 0 0 1 12 6c6.5 0 10 6 10 6a18 18 0 0 1-4.1 4.6M6.1 6.1C3.5 8 2 12 2 12a18.4 18.4 0 0 0 6.2 5.6'/%3E%3C/svg%3E")}
+.olho:hover{background-color:#f1f5ec}
+.conf-msg{font-size:.8rem;min-height:1em;color:var(--ink-2)}
+.conf-msg.ok{color:var(--green-d)}
+.conf-msg.nao{color:var(--red-d)}
+.login-hero{position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:center;gap:22px;padding:64px 72px;color:#fff;background:radial-gradient(520px 420px at 115% 115%,rgba(120,184,43,.55) 0%,rgba(79,138,22,.35) 36%,transparent 68%),linear-gradient(160deg,var(--navy-b) 0%,var(--navy) 60%,#04202e 100%)}
+.login-hero::before{content:"";position:absolute;top:48px;right:56px;width:84px;height:72px;background-image:radial-gradient(circle,rgba(120,184,43,.85) 1.3px,transparent 1.5px);background-size:14px 14px}
+.login-hero::after{content:"";position:absolute;width:520px;height:520px;right:-180px;bottom:-220px;border-radius:50%;border:70px solid rgba(120,184,43,.18);pointer-events:none}
+.login-hero .pm-logo{position:relative;z-index:1;width:min(300px,70%);margin:0}
+.login-hero-t{position:relative;z-index:1;margin:8px 0 0;max-width:16ch;font-size:2.5rem;font-weight:800;letter-spacing:-.035em;line-height:1.05}
+.login-hero-t span{display:block;color:var(--green)}
+.login-hero-c{position:relative;z-index:1;margin:0;max-width:42ch;color:rgba(255,255,255,.85);font-size:1rem;line-height:1.55}
+@media (max-width:900px){.login-split{grid-template-columns:1fr}.login-hero{padding:40px 28px}.login-hero-t{font-size:1.9rem}}
 
 .foot{padding-block:1.8rem;border-top:1px solid var(--line);font-size:.8rem;color:rgba(255,255,255,.55)}
 .foot .wrap{display:flex;flex-wrap:wrap;gap:1rem 2rem;align-items:center;justify-content:space-between}

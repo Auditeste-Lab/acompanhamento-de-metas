@@ -1,6 +1,6 @@
 # ADR-002 — Login e permissões (protótipo de apresentação)
 
-- **Status:** Accepted, alterado pelo ADR-003 (metas)
+- **Status:** Accepted, alterado pelo ADR-003 (metas) e pelo ADR-005 (cadastro no primeiro acesso)
 - **Data:** 2026-12-18
 
 ## Contexto
@@ -19,7 +19,7 @@ A primeira versão será apresentada como protótipo, sem depender de terceiros 
 | `qateste1` (QATeste 1) | `contribuidor` | `SEED_QATESTE1_PASSWORD` |
 | `qateste2` (QATeste 2) | `contribuidor` | `SEED_QATESTE2_PASSWORD` |
 
-- Sem cadastro, convite ou recuperação de senha nesta versão.
+- Sem cadastro, convite ou recuperação de senha nesta versão. *(Cadastro no primeiro acesso incluído pelo ADR-005; convite e recuperação de senha continuam fora.)*
 - Vínculo usuário → nome de responsável, escolhido no primeiro acesso ("Quem é você?").
 
 | Ação | Contribuidor | Admin |

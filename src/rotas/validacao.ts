@@ -7,7 +7,14 @@ const texto = (max: number) => z.string().trim().max(max);
 const numero = z.number().finite().nullable();
 const areas = z.array(texto(80).min(1)).max(20).transform((l) => [...new Set(l)]);
 
-export const loginBody = z.object({ login: texto(60).min(1), senha: z.string().min(1).max(200) });
+export const loginBody = z.object({ login: texto(120).min(1), senha: z.string().min(1).max(200) });
+
+export const cadastroBody = z.object({
+  email: z.string().trim().toLowerCase().max(120).pipe(z.email()),
+  login: z.string().trim().toLowerCase().regex(/^[a-z0-9][a-z0-9._-]{2,39}$/),
+  senha: z.string().min(8).max(200),
+  confirmacao: z.string().max(200),
+}).refine((b) => b.senha === b.confirmacao, { path: ['confirmacao'], message: 'As senhas não conferem.' });
 
 export const vinculoBody = z.object({ nome: texto(120).min(1) });
 

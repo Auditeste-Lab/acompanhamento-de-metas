@@ -14,6 +14,8 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ### Added
 
+- Tela de login no modelo do Welcome, com mostrar e ocultar senha e entrada por usuário ou e-mail
+- Primeiro acesso: o colaborador cria o próprio acesso com e-mail `@auditeste.com.br`, usuário, senha e confirmação da senha (as duas precisam ser iguais), e em seguida escolhe o nome dele na lista de responsáveis (ADR-005)
 - Contribuidor inclui, edita e remove as próprias metas (ADR-003); não pode tirar o próprio nome do responsável
 - Histórico de cada meta: inclusão, edição e remoção guardam os valores anteriores e os novos, com quem alterou e quando
 - Bloco "Histórico da meta" ao abrir uma meta, com "Valor numérico: era R$ 750 mil, virou R$ 800 mil" e o mesmo para textos

@@ -10,6 +10,7 @@ const URL_TESTE = process.env.DATABASE_URL_TEST ?? 'postgres://metas:metas@local
 const config = {
   DATABASE_URL: URL_TESTE, PORT: 0, NODE_ENV: 'test' as const,
   SEED_ADMIN_PASSWORD: 'admin-teste-123', SEED_QATESTE1_PASSWORD: 'qa1-teste-123', SEED_QATESTE2_PASSWORD: 'qa2-teste-123',
+  CADASTRO_DOMINIO: 'auditeste.com.br',
 };
 const { db, pool } = criarDb(URL_TESTE);
 let app: FastifyInstance;
@@ -41,7 +42,8 @@ beforeEach(async () => {
     delete from acao_historico; delete from acoes where extra = true;
     delete from meta_historico; delete from metas where fonte = 'Incluída no painel';
     update metas set removido_em = null, removido_por = null, como_realizar = '', depende_areas = '{}', dependencia = '';
-    update acoes set removido_em = null, removido_por = null;`);  // QATeste 1 responde por Amanda Man (metas F*); QATeste 2 por Rafael Ramos (metas A*)
+    update acoes set removido_em = null, removido_por = null;
+    delete from usuarios where email is not null;`);  // QATeste 1 responde por Amanda Man (metas F*); QATeste 2 por Rafael Ramos (metas A*)
   expect((await chamar(qa1, 'PUT', '/api/vinculos/u-qateste1', { nome: 'Amanda Man' })).statusCode).toBe(200);
   expect((await chamar(qa2, 'PUT', '/api/vinculos/u-qateste2', { nome: 'Rafael Ramos' })).statusCode).toBe(200);
 });
@@ -71,6 +73,76 @@ describe('login', () => {
     const s = await entrar('qateste2', config.SEED_QATESTE2_PASSWORD);
     await chamar(s, 'POST', '/api/logout');
     expect((await chamar(s, 'GET', '/api/me')).statusCode).toBe(401);
+  });
+});
+
+describe('cadastro no primeiro acesso', () => {
+  const novo = { email: 'Joana.Silva@Auditeste.com.br', login: 'joana.silva', senha: 'senha-forte-1', confirmacao: 'senha-forte-1' };
+  const cadastrar = (payload: object) => app.inject({ method: 'POST', url: '/api/cadastro', payload });
+
+  it('cria conta de contribuidor, já com sessão, e permite entrar por usuário ou e-mail', async () => {
+    const r = await cadastrar({ ...novo, perfil: 'admin', id: 'u-admin' });
+    expect(r.statusCode).toBe(201);
+    const c = r.cookies.find((x) => x.name === 'metas_sid')!;
+    const me = await chamar({ cookie: `metas_sid=${c.value}` }, 'GET', '/api/me');
+    expect(me.json()).toMatchObject({ login: 'joana.silva', isAdmin: false, vinculo: null });
+    expect(me.json().id).not.toBe('u-admin');
+    const [u] = (await db.execute(sql`select email, senha_hash from usuarios where login = 'joana.silva'`)).rows as { email: string; senha_hash: string }[];
+    expect(u.email).toBe('joana.silva@auditeste.com.br');
+    expect(u.senha_hash.startsWith('$argon2id$')).toBe(true);
+    await entrar('joana.silva', novo.senha);
+    await entrar('JOANA.SILVA@auditeste.com.br', novo.senha);
+  });
+
+  it('nova conta escolhe o nome e passa a responder pelas metas dele', async () => {
+    const r = await cadastrar(novo);
+    const s = { cookie: `metas_sid=${r.cookies.find((x) => x.name === 'metas_sid')!.value}` };
+    const nomes = (await chamar(s, 'GET', '/api/pessoas')).json() as string[];
+    expect(nomes).toContain('Amanda Man');
+    expect(nomes).not.toContain('Governança Técnica');
+    expect((await chamar(s, 'PUT', `/api/vinculos/${r.json().id}`, { nome: 'Amanda Man' })).statusCode).toBe(200);
+    expect((await chamar(s, 'POST', '/api/checkins', checkin('m:F1'))).statusCode).toBe(201);
+    expect((await chamar(s, 'POST', '/api/checkins', checkin('m:A01'))).statusCode).toBe(403);
+  });
+
+  it('recusa senhas diferentes', async () => {
+    const r = await cadastrar({ ...novo, confirmacao: 'outra-senha-1' });
+    expect(r.statusCode).toBe(400);
+    expect(r.json().campo).toBe('confirmacao');
+  });
+
+  it('recusa senha curta, e-mail inválido e usuário inválido', async () => {
+    expect((await cadastrar({ ...novo, senha: 'curta', confirmacao: 'curta' })).statusCode).toBe(400);
+    expect((await cadastrar({ ...novo, email: 'nao-e-email' })).statusCode).toBe(400);
+    expect((await cadastrar({ ...novo, login: 'ab' })).statusCode).toBe(400);
+    expect((await cadastrar({ ...novo, login: 'com espaço' })).statusCode).toBe(400);
+  });
+
+  it('recusa e-mail de fora da Auditeste', async () => {
+    for (const email of ['joana@gmail.com', 'joana@auditeste.com.br.evil.com', 'joana@evilauditeste.com.br']) {
+      const r = await cadastrar({ ...novo, email });
+      expect(r.statusCode).toBe(400);
+      expect(r.json().campo).toBe('email');
+    }
+  });
+
+  it('recusa usuário ou e-mail já usados, inclusive as contas fixas', async () => {
+    expect((await cadastrar(novo)).statusCode).toBe(201);
+    expect((await cadastrar({ ...novo, login: 'outro.login' })).statusCode).toBe(409);
+    expect((await cadastrar({ ...novo, email: 'outra@auditeste.com.br' })).statusCode).toBe(409);
+    expect((await cadastrar({ ...novo, login: 'admin', email: 'x@auditeste.com.br' })).statusCode).toBe(409);
+    expect((await cadastrar({ ...novo, login: 'QATESTE1', email: 'y@auditeste.com.br' })).statusCode).toBe(409);
+  });
+
+  it('não grava nada quando o cadastro é recusado', async () => {
+    await cadastrar({ ...novo, confirmacao: 'diferente-1' });
+    await cadastrar({ ...novo, email: 'joana@gmail.com' });
+    const r = await app.inject({ method: 'POST', url: '/api/login', payload: { login: novo.login, senha: novo.senha } });
+    expect(r.statusCode).toBe(401);
+  });
+
+  it('lista de pessoas exige sessão', async () => {
+    expect((await chamar(null, 'GET', '/api/pessoas')).statusCode).toBe(401);
   });
 });
 

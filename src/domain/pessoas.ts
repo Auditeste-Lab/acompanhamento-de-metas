@@ -14,5 +14,6 @@ export function criarCanon(responsaveis: string[]) {
   const canon = (n: string) => mapa.get(n) || n;
   const temPessoa = (txt: string | null | undefined, nome: string | null | undefined) =>
     !!nome && separa(txt).some((p) => canon(p) === nome);
-  return { canon, temPessoa };
+  const nomes = () => [...new Set(mapa.values())].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  return { canon, temPessoa, nomes };
 }

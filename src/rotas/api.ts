@@ -87,6 +87,8 @@ export async function rotasApi(app: FastifyInstance, db: Db) {
   app.get('/api/checkins', async () =>
     (await db.select().from(checkins).where(isNull(checkins.removidoEm)).orderBy(asc(checkins.em))).map(checkinJson));
 
+  app.get('/api/pessoas', async () => (await pessoas()).nomes().filter((n) => n !== 'Governança Técnica'));
+
   app.get('/api/vinculos', async () =>
     (await db.select().from(vinculos)).map((v) => ({ id: v.usuarioId, nome: v.nome, em: v.em.toISOString() })));
 

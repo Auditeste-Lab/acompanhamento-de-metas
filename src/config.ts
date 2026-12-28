@@ -9,6 +9,7 @@ const esquema = z.object({
   SEED_ADMIN_PASSWORD: senha,
   SEED_QATESTE1_PASSWORD: senha,
   SEED_QATESTE2_PASSWORD: senha,
+  CADASTRO_DOMINIO: z.string().trim().toLowerCase().regex(/^[a-z0-9.-]+\.[a-z]{2,}$/).default('auditeste.com.br'),
 });
 
 export type Config = z.infer<typeof esquema>;

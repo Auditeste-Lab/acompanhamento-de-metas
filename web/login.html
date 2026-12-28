@@ -8,33 +8,141 @@
 <link rel="stylesheet" href="/shared/estilo.css">
 </head>
 <body>
-<main class="login">
-  <form class="card" id="form-login" novalidate>
-    <div>
-      <span class="pm-logo" role="img" aria-label="Auditeste"></span>
-      <h2>Acompanhamento de metas 2027</h2>
-      <p class="sub">Entre para ver o avanço das áreas e registrar o andamento das suas metas.</p>
-    </div>
-    <div class="fg"><label for="login">Usuário</label><input id="login" autocomplete="username" autocapitalize="none" spellcheck="false" required></div>
-    <div class="fg"><label for="senha">Senha</label><input id="senha" type="password" autocomplete="current-password" required></div>
-    <p class="err" id="login-err" role="alert" hidden></p>
-    <div class="acts"><button class="btn btn-g" type="submit" id="entrar">Entrar</button></div>
-  </form>
+<main class="login login-split">
+  <div class="login-pane">
+    <form class="card login-card" id="form-login" novalidate>
+      <div>
+        <h1 class="login-t">Bem-vindo</h1>
+        <p class="sub">Acesse sua conta para continuar.</p>
+      </div>
+      <div class="fg"><label for="login">Usuário ou e-mail</label><input id="login" autocomplete="username" autocapitalize="none" spellcheck="false" required></div>
+      <div class="fg"><label for="senha">Senha</label>
+        <div class="senha-w"><input id="senha" type="password" autocomplete="current-password" required><button type="button" class="olho" aria-label="Mostrar senha" aria-pressed="false"></button></div>
+      </div>
+      <p class="err" id="login-err" role="alert" hidden></p>
+      <button class="btn btn-g btn-bloco" type="submit" id="entrar">Entrar</button>
+      <p class="login-alt">Primeiro acesso? <button type="button" class="lnk" data-ir="cadastro">Criar meu acesso</button></p>
+    </form>
+
+    <form class="card login-card" id="form-cad" novalidate hidden>
+      <div>
+        <h1 class="login-t">Primeiro acesso</h1>
+        <p class="sub">Crie seu usuário e senha. Use seu e-mail da Auditeste.</p>
+      </div>
+      <div class="fg"><label for="cad-email">E-mail</label><input id="cad-email" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="nome@auditeste.com.br" required></div>
+      <div class="fg"><label for="cad-login">Usuário <small>(3 a 40 letras minúsculas, números, ponto ou hífen)</small></label><input id="cad-login" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="40" required></div>
+      <div class="fg"><label for="cad-senha">Senha <small>(mínimo 8 caracteres)</small></label>
+        <div class="senha-w"><input id="cad-senha" type="password" autocomplete="new-password" minlength="8" required><button type="button" class="olho" aria-label="Mostrar senha" aria-pressed="false"></button></div>
+      </div>
+      <div class="fg"><label for="cad-conf">Confirme a senha</label>
+        <div class="senha-w"><input id="cad-conf" type="password" autocomplete="new-password" required><button type="button" class="olho" aria-label="Mostrar senha" aria-pressed="false"></button></div>
+        <small class="conf-msg" id="cad-conf-msg" aria-live="polite"></small>
+      </div>
+      <p class="err" id="cad-err" role="alert" hidden></p>
+      <button class="btn btn-g btn-bloco" type="submit" id="criar">Criar acesso</button>
+      <p class="login-alt">Já tem acesso? <button type="button" class="lnk" data-ir="login">Entrar</button></p>
+    </form>
+
+    <form class="card login-card" id="form-nome" novalidate hidden>
+      <div>
+        <h1 class="login-t">Quem é você?</h1>
+        <p class="sub">Escolha seu nome na lista de responsáveis. Assim você vê e atualiza as suas metas.</p>
+      </div>
+      <div class="fg"><label for="nome-sel">Seu nome</label><select id="nome-sel" required><option value="">Carregando…</option></select></div>
+      <p class="err" id="nome-err" role="alert" hidden></p>
+      <button class="btn btn-g btn-bloco" type="submit" id="nome-ok">Continuar</button>
+      <p class="login-alt"><button type="button" class="lnk" id="nome-pular">Escolher depois</button></p>
+    </form>
+    <p class="login-rod">2027 Auditeste</p>
+  </div>
+  <aside class="login-hero" aria-label="Apresentação do painel">
+    <span class="pm-logo" role="img" aria-label="Auditeste"></span>
+    <p class="login-hero-t">Metas 2027,<span>acompanhadas por todos</span></p>
+    <p class="login-hero-c">Cada colaborador registra o andamento das próprias metas e ações. Toda a empresa vê o consolidado do Planejamento Estratégico.</p>
+  </aside>
 </main>
 <script>
 (() => {
-  const f = document.getElementById('form-login'), err = document.getElementById('login-err'), b = document.getElementById('entrar');
-  f.addEventListener('submit', async (e) => {
+  const $ = (s) => document.querySelector(s);
+  const forms = {login: $('#form-login'), cadastro: $('#form-cad'), nome: $('#form-nome')};
+  const ir = (v) => {
+    Object.entries(forms).forEach(([k, f]) => { f.hidden = k !== v; });
+    const foco = forms[v].querySelector('input,select'); if (foco) foco.focus();
+  };
+  document.querySelectorAll('[data-ir]').forEach((b) => b.addEventListener('click', () => ir(b.dataset.ir)));
+  document.querySelectorAll('.olho').forEach((b) => b.addEventListener('click', () => {
+    const i = b.previousElementSibling, ver = i.type === 'password';
+    i.type = ver ? 'text' : 'password';
+    b.setAttribute('aria-pressed', String(ver)); b.setAttribute('aria-label', ver ? 'Ocultar senha' : 'Mostrar senha');
+  }));
+  const erro = (el, msg) => { el.textContent = msg; el.hidden = !msg; };
+  const enviar = (url, body, method = 'POST') => fetch(url, {method, headers: {'Content-Type': 'application/json'}, credentials: 'same-origin', body: JSON.stringify(body)});
+  const lerErro = async (r, padrao) => { try { return (await r.json()).erro || padrao; } catch (e) { return padrao; } };
+
+  forms.login.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const login = document.getElementById('login').value.trim(), senha = document.getElementById('senha').value;
-    if (!login || !senha) { err.textContent = 'Informe usuário e senha.'; err.hidden = false; return; }
-    b.disabled = true; err.hidden = true;
+    const err = $('#login-err'), b = $('#entrar');
+    const login = $('#login').value.trim(), senha = $('#senha').value;
+    if (!login || !senha) { erro(err, 'Informe usuário e senha.'); return; }
+    b.disabled = true; erro(err, '');
     try {
-      const r = await fetch('/api/login', {method: 'POST', headers: {'Content-Type': 'application/json'}, credentials: 'same-origin', body: JSON.stringify({login, senha})});
+      const r = await enviar('/api/login', {login, senha});
       if (r.ok) { location.replace('/visao-geral/'); return; }
-      err.textContent = r.status === 401 ? 'Usuário ou senha incorretos.' : 'Não foi possível entrar agora. Tente de novo em instantes.';
-    } catch (e2) { err.textContent = 'Sem conexão com o servidor.'; }
-    err.hidden = false; b.disabled = false;
+      erro(err, r.status === 401 ? 'Usuário ou senha incorretos.' : 'Não foi possível entrar agora. Tente de novo em instantes.');
+    } catch (e2) { erro(err, 'Sem conexão com o servidor.'); }
+    b.disabled = false;
+  });
+
+  const conferir = () => {
+    const s = $('#cad-senha').value, c = $('#cad-conf').value, m = $('#cad-conf-msg');
+    m.textContent = c ? (s === c ? 'As senhas conferem.' : 'As senhas não conferem.') : '';
+    m.className = 'conf-msg' + (c ? (s === c ? ' ok' : ' nao') : '');
+    return s === c;
+  };
+  $('#cad-senha').addEventListener('input', conferir);
+  $('#cad-conf').addEventListener('input', conferir);
+  $('#cad-login').addEventListener('input', (e) => { e.target.value = e.target.value.toLowerCase(); });
+
+  forms.cadastro.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const err = $('#cad-err'), b = $('#criar');
+    const email = $('#cad-email').value.trim().toLowerCase(), login = $('#cad-login').value.trim(), senha = $('#cad-senha').value, confirmacao = $('#cad-conf').value;
+    if (!email || !login || !senha || !confirmacao) { erro(err, 'Preencha todos os campos.'); return; }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { erro(err, 'Informe um e-mail válido.'); $('#cad-email').focus(); return; }
+    if (!/^[a-z0-9][a-z0-9._-]{2,39}$/.test(login)) { erro(err, 'Usuário deve ter de 3 a 40 caracteres: letras minúsculas, números, ponto, hífen ou sublinhado.'); $('#cad-login').focus(); return; }
+    if (senha.length < 8) { erro(err, 'A senha deve ter pelo menos 8 caracteres.'); $('#cad-senha').focus(); return; }
+    if (!conferir()) { erro(err, ''); $('#cad-conf').focus(); return; }
+    b.disabled = true; erro(err, '');
+    try {
+      const r = await enviar('/api/cadastro', {email, login, senha, confirmacao});
+      if (r.ok) { const u = await r.json(); b.disabled = false; abrirNome(u.id); return; }
+      erro(err, await lerErro(r, 'Não foi possível criar o acesso agora.'));
+    } catch (e2) { erro(err, 'Sem conexão com o servidor.'); }
+    b.disabled = false;
+  });
+
+  let uid = '';
+  const abrirNome = async (id) => {
+    uid = id; ir('nome');
+    const sel = $('#nome-sel');
+    try {
+      const r = await fetch('/api/pessoas', {credentials: 'same-origin'});
+      const nomes = r.ok ? await r.json() : [];
+      sel.replaceChildren(new Option('Selecione…', ''), ...nomes.map((n) => new Option(n, n)));
+    } catch (e) { sel.replaceChildren(new Option('Não foi possível carregar a lista', '')); }
+  };
+  $('#nome-pular').addEventListener('click', () => location.replace('/minha-area/'));
+  forms.nome.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const err = $('#nome-err'), b = $('#nome-ok'), nome = $('#nome-sel').value;
+    if (!nome) { erro(err, 'Escolha seu nome na lista.'); return; }
+    b.disabled = true; erro(err, '');
+    try {
+      const r = await enviar('/api/vinculos/' + encodeURIComponent(uid), {nome}, 'PUT');
+      if (r.ok) { location.replace('/minha-area/'); return; }
+      erro(err, await lerErro(r, 'Não foi possível salvar agora.'));
+    } catch (e2) { erro(err, 'Sem conexão com o servidor.'); }
+    b.disabled = false;
   });
 })();
 </script>

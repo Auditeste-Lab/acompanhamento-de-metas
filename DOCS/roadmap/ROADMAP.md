@@ -13,6 +13,7 @@
 | 8b | Correção de registro pelo administrador, com histórico "era / virou" (tabela `checkin_correcoes`) | Concluído |
 | 8c | Contribuidor inclui, edita e remove as próprias metas; histórico "era / virou" de cada meta (ADR-003) | Concluído no QA local |
 | 8d | "Como será realizada", dependência de outra área e histórico das ações (ADR-004) | Concluído no QA local |
+| 8e | Tela de login no modelo do Welcome e cadastro no primeiro acesso com e-mail da Auditeste (ADR-005) | Concluído |
 | 9 | Front em Vite + React, como no Welcome | Futuro |
 | 10 | Login Microsoft Entra (SSO) | Futuro — registro do app pela TI |
 

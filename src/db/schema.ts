@@ -3,6 +3,7 @@ import { boolean, doublePrecision, index, jsonb, pgTable, text, timestamp } from
 export const usuarios = pgTable('usuarios', {
   id: text('id').primaryKey(),
   login: text('login').notNull().unique(),
+  email: text('email').unique(),
   nomeExibicao: text('nome_exibicao').notNull(),
   senhaHash: text('senha_hash').notNull(),
   perfil: text('perfil', { enum: ['admin', 'contribuidor'] }).notNull(),
