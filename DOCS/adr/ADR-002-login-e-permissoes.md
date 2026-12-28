@@ -1,6 +1,6 @@
 # ADR-002 — Login e permissões (protótipo de apresentação)
 
-- **Status:** Accepted, alterado pelo ADR-003 (metas) e pelo ADR-005 (cadastro no primeiro acesso)
+- **Status:** Accepted, alterado pelo ADR-003 (metas), pelo ADR-005 (cadastro no primeiro acesso) e pelo ADR-006 (contas dos colaboradores)
 - **Data:** 2026-12-18
 
 ## Contexto

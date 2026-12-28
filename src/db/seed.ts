@@ -3,7 +3,9 @@ import { sql } from 'drizzle-orm';
 import { gerarHash, senhaConfere } from '../auth/senha.js';
 import type { Config } from '../config.js';
 import type { Db } from './client.js';
-import { acoes, metas, usuarios } from './schema.js';
+import { FORA_DO_LOGIN, idDoLogin, loginDoNome, senhaDoNome } from '../domain/colaboradores.js';
+import { criarCanon } from '../domain/pessoas.js';
+import { acoes, metas, usuarios, vinculos } from './schema.js';
 
 type MetaJson = {
   id: string; ordem: number; area: string; sub?: string; responsavel: string; indicador: string; meta: string;
@@ -34,6 +36,27 @@ export async function semearContas(db: Db, config: Config) {
       await db.update(usuarios).set({ senhaHash: await gerarHash(senha) }).where(sql`${usuarios.id} = ${c.id}`);
     }
   }
+}
+
+export async function semearColaboradores(db: Db) {
+  const rs = await db.select({ r: metas.responsavel }).from(metas);
+  const nomes = criarCanon(rs.map((x) => x.r)).nomes().filter((n) => !FORA_DO_LOGIN.has(n));
+  let criados = 0;
+  for (const nome of nomes) {
+    const login = loginDoNome(nome);
+    const id = idDoLogin(login);
+    const [atual] = await db.select({ id: usuarios.id }).from(usuarios).where(sql`${usuarios.login} = ${login}`);
+    if (!atual) {
+      await db.insert(usuarios).values({
+        id, login, nomeExibicao: nome, perfil: 'contribuidor', senhaHash: await gerarHash(senhaDoNome(nome)),
+      });
+      criados++;
+    }
+    const usuarioId = atual?.id ?? id;
+    await db.insert(vinculos).values({ usuarioId, nome, em: new Date() })
+      .onConflictDoUpdate({ target: vinculos.usuarioId, set: { nome, em: new Date() } });
+  }
+  return criados;
 }
 
 export async function semearCatalogo(db: Db) {

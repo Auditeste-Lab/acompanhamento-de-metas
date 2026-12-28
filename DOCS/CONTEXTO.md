@@ -24,7 +24,7 @@ npm run dev      # http://localhost:3000
 npm test         # testes de permissão (banco metas_test)
 ```
 
-Contas locais (senhas no `.env`, fora do Git): `admin`, `qateste1`, `qateste2`. Novas contas pelo "Primeiro acesso" da tela de login, só com e-mail `@auditeste.com.br` (ADR-005; domínio em `CADASTRO_DOMINIO`).
+Contas locais (senhas no `.env`, fora do Git): `admin`, `qateste1`, `qateste2`. Cada colaborador do PE tem login próprio, no formato `laura.ramos`, já vinculado ao nome (ADR-006). Novas contas também pelo "Primeiro acesso" da tela de login, só com e-mail `@auditeste.com.br` (ADR-005; domínio em `CADASTRO_DOMINIO`).
 
 ## Arquitetura (ADR-001)
 
@@ -55,11 +55,12 @@ Remoções são lógicas. Correções de check-in mantêm autor e data originais
 4. Visão geral e Minha área com dados reais, atualização a cada 20 segundos.
 5. Gestão do administrador (metas, ações, check-ins).
 6. Correção de check-in com histórico de valores anteriores.
-7. 48 testes de permissão e cadastro, incluindo negativos.
+7. Testes de permissão, cadastro e contas dos colaboradores, incluindo negativos.
 8. Deploy no Railway.
 9. Contribuidor inclui, edita e remove as próprias metas, com histórico "era / virou" (ADR-003).
 10. "Como sua meta será realizada", dependência de uma ou mais áreas (seletor com filtro, também no registro), histórico das ações e valor em R$ com centavos (ADR-004).
 11. Tela de login no modelo do Welcome e cadastro no primeiro acesso: e-mail da Auditeste, usuário, senha confirmada e escolha do nome (ADR-005).
+12. Contas dos 17 colaboradores, já vinculadas ao próprio nome (ADR-006).
 
 ## Próximos passos possíveis
 

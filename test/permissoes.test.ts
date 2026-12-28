@@ -4,7 +4,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { criarApp } from '../src/app.js';
 import { criarDb } from '../src/db/client.js';
 import { migrar } from '../src/db/migrate.js';
-import { semearCatalogo, semearContas } from '../src/db/seed.js';
+import { loginDoNome, senhaDoNome } from '../src/domain/colaboradores.js';
+import { semearCatalogo, semearColaboradores, semearContas } from '../src/db/seed.js';
 
 const URL_TESTE = process.env.DATABASE_URL_TEST ?? 'postgres://metas:metas@localhost:5433/metas_test';
 const config = {
@@ -31,6 +32,7 @@ beforeAll(async () => {
   await migrar(db);
   await semearContas(db, config);
   await semearCatalogo(db);
+  await semearColaboradores(db);
   app = await criarApp(db, { producao: false, log: false });
   admin = await entrar('admin', config.SEED_ADMIN_PASSWORD);
   qa1 = await entrar('qateste1', config.SEED_QATESTE1_PASSWORD);
@@ -143,6 +145,37 @@ describe('cadastro no primeiro acesso', () => {
 
   it('lista de pessoas exige sessão', async () => {
     expect((await chamar(null, 'GET', '/api/pessoas')).statusCode).toBe(401);
+  });
+});
+
+describe('contas dos colaboradores', () => {
+  it('monta login e senha a partir do nome', () => {
+    expect(loginDoNome('Laura Ramos')).toBe('laura.ramos');
+    expect(senhaDoNome('Alexandre Frade')).toBe('frade14');
+    expect(loginDoNome('Sílvia D’Angelo')).toBe('silvia.dangelo');
+    expect(senhaDoNome('Sílvia D’Angelo')).toBe('dangelo13');
+    expect(senhaDoNome('Bruna')).toBe('bruna5');
+    expect(senhaDoNome('Fernanda')).toBe('fernanda8');
+  });
+
+  it('entra já vinculado ao próprio nome e só altera as metas dele', async () => {
+    await semearColaboradores(db);
+    const s = await entrar('laura.ramos', senhaDoNome('Laura Ramos'));
+    const me = await chamar(s, 'GET', '/api/me');
+    expect(me.json()).toMatchObject({ login: 'laura.ramos', isAdmin: false, vinculo: 'Laura Ramos', nome: 'Laura Ramos' });
+    const metas = (await chamar(s, 'GET', '/api/metas')).json() as { id: string; responsavel: string; area: string }[];
+    const dela = metas.find((m) => m.responsavel.includes('Laura Ramos'));
+    const outra = metas.find((m) => m.responsavel.includes('Rafael Ramos'));
+    expect(dela?.area).toBe('Marketing');
+    expect((await chamar(s, 'POST', '/api/checkins', checkin('m:' + dela!.id))).statusCode).toBe(201);
+    expect((await chamar(s, 'POST', '/api/checkins', checkin('m:' + outra!.id))).statusCode).toBe(403);
+  });
+
+  it('não cria login para o analista a contratar nem para a Governança Técnica', async () => {
+    const r = await app.inject({ method: 'POST', url: '/api/login', payload: { login: 'analista.de.rh.pleno.a.contratar', senha: 'qualquer1' } });
+    expect(r.statusCode).toBe(401);
+    const g = await app.inject({ method: 'POST', url: '/api/login', payload: { login: 'governanca.tecnica', senha: 'qualquer1' } });
+    expect(g.statusCode).toBe(401);
   });
 });
 

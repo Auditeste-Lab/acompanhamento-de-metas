@@ -14,6 +14,7 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ### Added
 
+- Contas de login para os 17 colaboradores do PE, já vinculadas ao próprio nome (ADR-006)
 - Tela de login no modelo do Welcome, com mostrar e ocultar senha e entrada por usuário ou e-mail
 - Primeiro acesso: o colaborador cria o próprio acesso com e-mail `@auditeste.com.br`, usuário, senha e confirmação da senha (as duas precisam ser iguais), e em seguida escolhe o nome dele na lista de responsáveis (ADR-005)
 - Contribuidor inclui, edita e remove as próprias metas (ADR-003); não pode tirar o próprio nome do responsável
