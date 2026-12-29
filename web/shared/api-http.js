@@ -21,7 +21,7 @@
   let me = null;
 
   window.PM_API = {
-    user: async () => me && {id: me.id, isAdmin: me.isAdmin, nome: me.nome},
+    user: async () => me && {id: me.id, isAdmin: me.isAdmin, nome: me.nome, precisaNome: !!me.precisaNome},
     subscribe: (c, cb) => {
       (subs[c] = subs[c] || []).push(cb);
       if (cache[c]) setTimeout(() => cb(cache[c]), 0); else atualizar(c).catch(() => {});
@@ -30,12 +30,13 @@
     add: async (c, row) => { const r = await req('POST', URLS[c], row); await atualizar(c); return r && r.id; },
     set: async (c, id, row) => { await req('PUT', URLS[c] + '/' + encodeURIComponent(id), row); await atualizar(c); },
     update: async (c, id, patch) => { const r = await req('PATCH', URLS[c] + '/' + encodeURIComponent(id), patch); await tudo(); return r; },
-    remove: async (c, id) => { await req('DELETE', URLS[c] + '/' + encodeURIComponent(id)); await tudo(); },
+    remove: async (c, id, body) => { await req('DELETE', URLS[c] + '/' + encodeURIComponent(id), body); await tudo(); },
     correcoes: (checkinId) => req('GET', URLS.checkins + '/' + encodeURIComponent(checkinId) + '/correcoes'),
     historicoMeta: (metaId) => req('GET', URLS.metas + '/' + encodeURIComponent(metaId) + '/historico'),
     historicoAcao: (acaoId) => req('GET', URLS.acoes + '/' + encodeURIComponent(acaoId) + '/historico'),
     metasRemovidas: () => req('GET', '/api/metas-removidas'),
     refresh: tudo,
+    senha: (body) => req('POST', '/api/senha', body),
     sair: async () => { try { await req('POST', '/api/logout'); } finally { location.replace('/login.html'); } }
   };
 

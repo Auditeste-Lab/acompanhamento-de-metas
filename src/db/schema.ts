@@ -1,4 +1,4 @@
-import { boolean, doublePrecision, index, jsonb, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
+import { boolean, doublePrecision, index, integer, jsonb, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
 
 export const usuarios = pgTable('usuarios', {
   id: text('id').primaryKey(),
@@ -44,6 +44,8 @@ export const metas = pgTable('metas', {
   comoRealizar: text('como_realizar').notNull().default(''),
   dependeAreas: text('depende_areas').array().notNull().default([]),
   dependencia: text('dependencia').notNull().default(''),
+  dependePessoa: text('depende_pessoa').notNull().default(''),
+  motivoRemocao: text('motivo_remocao').notNull().default(''),
   fonte: text('fonte').notNull().default(''),
   ...edicao,
   ...remocao,
@@ -116,6 +118,8 @@ export type ValoresMeta = {
   como_realizar: string;
   depende_areas: string[];
   dependencia: string;
+  depende_pessoa: string;
+  motivo_remocao?: string;
 };
 
 export const metaHistorico = pgTable('meta_historico', {
@@ -150,6 +154,21 @@ export const acaoHistorico = pgTable('acao_historico', {
 
 export const vinculos = pgTable('vinculos', {
   usuarioId: text('usuario_id').primaryKey().references(() => usuarios.id, { onDelete: 'cascade' }),
-  nome: text('nome').notNull(),
+  nome: text('nome').notNull().unique(),
   em: timestamp('em', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const loginFalhas = pgTable('login_falhas', {
+  chave: text('chave').primaryKey(),
+  falhas: integer('falhas').notNull().default(0),
+  atualizadoEm: timestamp('atualizado_em', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const redefinicoesSenha = pgTable('redefinicoes_senha', {
+  id: text('id').primaryKey(),
+  usuarioId: text('usuario_id').notNull().references(() => usuarios.id, { onDelete: 'cascade' }),
+  tokenHash: text('token_hash').notNull().unique(),
+  expiraEm: timestamp('expira_em', { withTimezone: true }).notNull(),
+  usadoEm: timestamp('usado_em', { withTimezone: true }),
+  criadoEm: timestamp('criado_em', { withTimezone: true }).notNull().defaultNow(),
 });

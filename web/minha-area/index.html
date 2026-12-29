@@ -54,14 +54,41 @@
 <dialog class="dlg" id="dlg-quem" aria-labelledby="quem-t">
   <form class="card" id="form-quem" method="dialog" novalidate>
     <div><h2 id="quem-t">Quem é você?</h2>
-      <p class="sub">Escolha seu nome para ver suas metas e registrar o andamento delas. Você só precisa fazer isso uma vez.</p></div>
-    <div class="fg"><label for="quem-sel">Seu nome</label><select id="quem-sel"></select></div>
+      <p class="sub" id="quem-sub">Escolha seu nome para ver suas metas e registrar o andamento delas. Você só precisa fazer isso uma vez.</p></div>
+    <div class="fg" id="quem-sel-w"><label for="quem-sel">Seu nome</label><select id="quem-sel"></select></div>
+    <p class="info" id="quem-fixo" hidden></p>
     <p class="err" id="quem-err" hidden>Não foi possível salvar. Verifique se você tem acesso de contribuidor ao painel.</p>
-    <div class="acts">
+    <div class="acts" id="quem-acts">
       <button class="btn btn-o" type="button" id="quem-cancel">Agora não</button>
       <button class="btn btn-g" type="submit" id="quem-save">Confirmar</button>
     </div>
+    <div class="senha-box" id="senha-box">
+      <h3>Altere sua senha</h3>
+      <div class="fg"><label for="senha-atual">Senha atual</label><input id="senha-atual" type="password" autocomplete="current-password"></div>
+      <div class="fg"><label for="senha-nova">Nova senha <small>(mínimo 8 caracteres)</small></label><input id="senha-nova" type="password" autocomplete="new-password" minlength="8"></div>
+      <div class="fg"><label for="senha-conf">Confirme a nova senha</label><input id="senha-conf" type="password" autocomplete="new-password"></div>
+      <p class="err" id="senha-err" hidden></p>
+      <div class="acts"><button class="btn btn-g" type="button" id="senha-save">Salvar senha</button></div>
+    </div>
   </form>
+</dialog>
+
+<dialog class="dlg" id="dlg-confirma" aria-labelledby="confirma-t">
+  <div class="card">
+    <h2 id="confirma-t">Confirmar nome</h2>
+    <p class="sub">Seu nome está correto? Não será possível alterar posteriormente.</p>
+    <div class="acts">
+      <button class="btn btn-o" type="button" id="confirma-nao">Voltar</button>
+      <button class="btn btn-g" type="button" id="confirma-sim">Sim, confirmar</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog class="dlg" id="dlg-senha-ok" aria-labelledby="senha-ok-t">
+  <div class="card">
+    <h2 id="senha-ok-t">Senha alterada</h2>
+    <div class="acts"><button class="btn btn-g" type="button" id="senha-ok-fechar">Fechar</button></div>
+  </div>
 </dialog>
 
 <!-- check-in -->

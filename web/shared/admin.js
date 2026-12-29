@@ -21,13 +21,14 @@ const f = {
   area: input(), sub: input(), indicador: input(), meta: input(), alvo: input('number'), unidade: input(),
   direcao: select([['max', 'Quanto maior, melhor'], ['min', 'Quanto menor, melhor']]), ciclo: select(CICLOS), prazo: select(PRAZOS),
   responsavel: input(), status_pe: select(STATUS), detalhe: el('textarea'),
-  como_realizar: el('textarea'), dependencia: input()
+  como_realizar: el('textarea'), dependencia: input(), depende_pessoa: input()
 };
-f.como_realizar.maxLength = 2000; f.dependencia.maxLength = 400;
+f.como_realizar.maxLength = 2000; f.dependencia.maxLength = 400; f.depende_pessoa.maxLength = 120;
 f.como_realizar.placeholder = 'Passos, entregas e rotina de acompanhamento que levam ao resultado';
 f.dependencia.placeholder = 'Ex.: previsão de vendas do Comercial até o dia 5';
+f.depende_pessoa.placeholder = 'Nome do colaborador';
 const depAreas = window.PM.seletorAreas();
-const ajustarDependencia = () => { f.dependencia.disabled = !depAreas.valor().length; };
+const ajustarDependencia = () => { const ok = !!depAreas.valor().length; f.dependencia.disabled = !ok; f.depende_pessoa.disabled = !ok; };
 depAreas.el.addEventListener('change', ajustarDependencia);
 const campoAreas = el('div', 'fg');
 const lblAreas = el('span', 'lbl', 'Depende de outra área? Selecione uma ou mais');
@@ -48,7 +49,7 @@ fm.append(
   linha('three', campo('mt-ciclo', 'Ciclo', f.ciclo), campo('mt-prazo', 'Prazo', f.prazo), campo('mt-st', 'Status inicial', f.status_pe)),
   campo('mt-det', 'Detalhe', f.detalhe),
   campo('mt-como', 'Como sua meta será realizada', f.como_realizar),
-  campoAreas, campo('mt-dep', 'Qual a dependência', f.dependencia),
+  campoAreas, campo('mt-dep', 'Qual a dependência', f.dependencia), campo('mt-dep-pessoa', 'Colaborador da área dependente', f.depende_pessoa),
   mtErr,
   linha('acts', btn('btn btn-o', 'Cancelar', () => fechar(dm)), mtSalvar),
   lista('mt-areas', [...new Set(window.PM_METAS.map((m) => m.area))]), lista('mt-pessoas', PESSOAS), lista('mt-unidades', ['R$', '%', 'x', 'º dia útil'])
@@ -81,7 +82,7 @@ fm.addEventListener('submit', async (e) => {
   const body = {};
   Object.entries(f).forEach(([k, c]) => { body[k] = k === 'alvo' ? num(c.value) : c.value.trim(); });
   body.depende_areas = depAreas.valor().filter((a) => a !== body.area);
-  if (!body.depende_areas.length) body.dependencia = '';
+  if (!body.depende_areas.length) { body.dependencia = ''; body.depende_pessoa = ''; }
   mtSalvar.disabled = true;
   try {
     if (metaEditando) await S.api.update('metas', metaEditando, body); else await S.api.add('metas', body);
@@ -174,7 +175,32 @@ fc.addEventListener('submit', async (e) => {
 });
 
 // ---------- remoções ----------
+const dlgMotivo = el('dialog', 'dlg'); dlgMotivo.setAttribute('aria-labelledby', 'mot-t');
+const formMotivo = el('form', 'card'); formMotivo.noValidate = true;
+const motTitulo = el('h2', null, 'Motivo da exclusão'); motTitulo.id = 'mot-t';
+const motSub = el('p', 'sub');
+const motCampo = input(); motCampo.id = 'mot-txt'; motCampo.maxLength = 200; motCampo.placeholder = 'Ex.: Meta duplicada no planejamento';
+const motErr = el('p', 'err'); motErr.hidden = true;
+const motSalvar = btn('btn btn-g', 'Remover meta'); motSalvar.type = 'submit';
+formMotivo.append(motTitulo, motSub, campo('mot-txt', 'Motivo (somente letras)', motCampo), motErr,
+  linha('acts', btn('btn btn-o', 'Cancelar', () => fechar(dlgMotivo)), motSalvar));
+dlgMotivo.append(formMotivo); document.body.append(dlgMotivo);
+dlgMotivo.addEventListener('click', (e) => { if (e.target === dlgMotivo) fechar(dlgMotivo); });
+let metaRemovendo = null;
+formMotivo.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const motivo = motCampo.value.trim();
+  if (!motivo) { motErr.textContent = 'Informe o motivo da exclusão.'; motErr.hidden = false; motCampo.focus(); return; }
+  motSalvar.disabled = true;
+  try { await S.api.remove('metas', metaRemovendo, {motivo}); fechar(dlgMotivo); fechar($('#dlg-ci')); aviso('Meta removida.'); }
+  catch (err) { motErr.textContent = err && err.message ? err.message : 'Não foi possível remover.'; motErr.hidden = false; }
+  motSalvar.disabled = false;
+});
 const removerMeta = async (m) => {
+  if (!S.admin) {
+    metaRemovendo = m.id; motSub.textContent = `A meta "${m.indicador}" e o plano de ações dela deixam de aparecer. O histórico guarda o motivo.`;
+    motCampo.value = ''; motErr.hidden = true; abrir(dlgMotivo); motCampo.focus(); return;
+  }
   if (!confirm(`Remover a meta "${m.indicador}" e o plano de ações dela? Ela deixa de aparecer no painel; o histórico guarda como ela estava.`)) return;
   try { await S.api.remove('metas', m.id); fechar($('#dlg-ci')); aviso('Meta removida.'); } catch (err) { aviso(err.message, true); }
 };

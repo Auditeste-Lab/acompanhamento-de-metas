@@ -50,6 +50,20 @@
       "when": 1798030415551,
       "tag": "0006_petite_spitfire",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798500080449,
+      "tag": "0007_amusing_amphibian",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798503083046,
+      "tag": "0008_lumpy_crusher_hogan",
+      "breakpoints": true
     }
   ]
 }

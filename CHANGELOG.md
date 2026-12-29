@@ -12,8 +12,20 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+### Changed
+
+- Primeiro acesso: **Criar meu acesso** pede só e-mail e senha; o usuário nasce em **Quem é você?**, no mesmo formato das contas já criadas (ADR-008)
+- Colaborador que remove a própria meta informa o motivo, só com letras (ADR-008)
+- Documentação atualizada: 17 contas dos colaboradores, primeiro acesso, contas de teste no QA local e em produção, e 8c/8d validados em produção
+- Na subida, as contas de teste `admin`, `qateste1` e `qateste2` perdem qualquer vínculo com nome de responsável
+- O nome em "Quem é você?" só pode ser confirmado uma vez; dois usuários não podem ter o mesmo nome (ADR-007)
+- Contas dos colaboradores passam a ter e-mail `{login}@auditeste.com.br` para redefinição de senha
+
 ### Added
 
+- Campo **Colaborador da área dependente**, abaixo de **Qual a dependência** (ADR-008)
+- Troca de senha no diálogo do usuário, com o aviso "Senha alterada"
+- Após 5 tentativas falhas de login, opção "Redefinir senha" com link enviado ao e-mail Auditeste
 - Contas de login para os 17 colaboradores do PE, já vinculadas ao próprio nome (ADR-006)
 - Tela de login no modelo do Welcome, com mostrar e ocultar senha e entrada por usuário ou e-mail
 - Primeiro acesso: o colaborador cria o próprio acesso com e-mail `@auditeste.com.br`, usuário, senha e confirmação da senha (as duas precisam ser iguais), e em seguida escolhe o nome dele na lista de responsáveis (ADR-005)

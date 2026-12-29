@@ -1,6 +1,6 @@
 # ADR-003 — Contribuidor inclui, edita e remove as próprias metas, com histórico
 
-- **Status:** Accepted
+- **Status:** Accepted, alterado pelo ADR-008 (motivo da exclusão pelo colaborador)
 - **Data:** 2026-12-22
 - **Altera:** ADR-002 (linha "Incluir, editar e remover metas e ações do catálogo")
 

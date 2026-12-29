@@ -1,6 +1,6 @@
 # ADR-004 — "Como será realizada", dependência de outra área e histórico das ações
 
-- **Status:** Accepted
+- **Status:** Accepted, alterado pelo ADR-008 (colaborador da área dependente)
 - **Data:** 2026-12-22
 - **Complementa:** ADR-003
 

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nova senha · Acompanhamento de metas · Auditeste</title>
+<link rel="stylesheet" href="/shared/marca.css">
+<link rel="stylesheet" href="/shared/estilo.css">
+</head>
+<body>
+<main class="login login-split">
+  <div class="login-pane">
+    <form class="card login-card" id="form-nova" novalidate>
+      <div>
+        <h1 class="login-t">Nova senha</h1>
+        <p class="sub">Crie uma senha com pelo menos 8 caracteres.</p>
+      </div>
+      <div class="fg"><label for="nova">Nova senha</label>
+        <div class="senha-w"><input id="nova" type="password" autocomplete="new-password" minlength="8" required><button type="button" class="olho" aria-label="Mostrar senha" aria-pressed="false"></button></div>
+      </div>
+      <div class="fg"><label for="conf">Confirme a senha</label>
+        <div class="senha-w"><input id="conf" type="password" autocomplete="new-password" required><button type="button" class="olho" aria-label="Mostrar senha" aria-pressed="false"></button></div>
+      </div>
+      <p class="err" id="nova-err" role="alert" hidden></p>
+      <button class="btn btn-g btn-bloco" type="submit" id="salvar">Salvar senha</button>
+      <p class="login-alt"><a class="lnk" href="/login.html">Voltar ao login</a></p>
+    </form>
+    <p class="login-rod">2027 Auditeste</p>
+  </div>
+  <aside class="login-hero" aria-label="Apresentação do painel">
+    <span class="pm-logo" role="img" aria-label="Auditeste"></span>
+    <p class="login-hero-t">Metas 2027,<span>acompanhadas por todos</span></p>
+    <p class="login-hero-c">Cada colaborador registra o andamento das próprias metas e ações. Toda a empresa vê o consolidado do Planejamento Estratégico.</p>
+  </aside>
+</main>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  document.querySelectorAll('.olho').forEach((b) => b.addEventListener('click', () => {
+    const i = b.previousElementSibling, ver = i.type === 'password';
+    i.type = ver ? 'text' : 'password';
+    b.setAttribute('aria-pressed', String(ver)); b.setAttribute('aria-label', ver ? 'Ocultar senha' : 'Mostrar senha');
+  }));
+  const erro = (el, msg) => { el.textContent = msg; el.hidden = !msg; };
+  const token = new URLSearchParams(location.search).get('token') || '';
+  $('#form-nova').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const err = $('#nova-err'), b = $('#salvar');
+    const senha = $('#nova').value, confirmacao = $('#conf').value;
+    if (!token) { erro(err, 'Link inválido ou expirado.'); return; }
+    if (senha.length < 8) { erro(err, 'A senha deve ter pelo menos 8 caracteres.'); return; }
+    if (senha !== confirmacao) { erro(err, 'As senhas não conferem.'); return; }
+    b.disabled = true; erro(err, '');
+    try {
+      const r = await fetch('/api/senha/nova', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({token, senha, confirmacao})});
+      if (r.ok) { alert('Senha alterada'); location.replace('/login.html'); return; }
+      let msg = 'Não foi possível salvar agora.'; try { msg = (await r.json()).erro || msg; } catch (e2) {}
+      erro(err, msg);
+    } catch (e3) { erro(err, 'Sem conexão com o servidor.'); }
+    b.disabled = false;
+  });
+})();
+</script>
+</body>
+</html>

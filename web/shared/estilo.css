@@ -226,6 +226,8 @@ dialog.dlg::backdrop{background:rgba(3,16,24,.66)}
 .hist .it .h{font-size:.76rem;color:var(--ink-2)}
 .hist .vz{font-size:.84rem;color:var(--ink-2)}
 .ro{font-size:.85rem;color:var(--ink-2);background:#fff6e5;border:1px solid #f3dfb5;border-radius:10px;padding:.6rem .8rem;margin:0}
+.senha-box{display:grid;gap:.7rem;padding-top:.8rem;border-top:1px solid #eef2f4}
+.senha-box h3{margin:0;font-size:1rem;color:var(--navy-b)}
 
 /* gestão (administrador) e sessão */
 .adm{display:flex;flex-wrap:wrap;gap:.4rem 1.2rem;padding:.55rem .8rem;border-radius:10px;background:#f1f5ec;font-size:.82rem;color:var(--ink-2);align-items:center}

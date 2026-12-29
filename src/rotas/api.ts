@@ -5,9 +5,12 @@ import type { z } from 'zod';
 import type { Usuario } from '../auth/sessao.js';
 import type { Db, Tx } from '../db/client.js';
 import { acaoHistorico, acoes, checkinCorrecoes, checkins, metaHistorico, metas, usuarios, vinculos } from '../db/schema.js';
+import { gerarHash, senhaConfere } from '../auth/senha.js';
 import { criarCanon } from '../domain/pessoas.js';
+import { loginDoNome } from '../domain/colaboradores.js';
+import { nomeVinculoValido, normalizarNomeVinculo, normalizarTextoLetras, textoLetrasValido } from '../domain/nome.js';
 import { acaoJson, checkinJson, metaJson, valoresAcao, valoresCheckin, valoresMeta } from './formato.js';
-import { acaoBody, acaoPatch, checkinBody, checkinPatch, metaBody, metaPatch, vinculoBody } from './validacao.js';
+import { acaoBody, acaoPatch, checkinBody, checkinPatch, metaBody, metaPatch, remocaoMetaBody, senhaBody, vinculoBody } from './validacao.js';
 
 class ErroHttp extends Error {
   constructor(public status: number, msg: string) { super(msg); }
@@ -75,7 +78,7 @@ export async function rotasApi(app: FastifyInstance, db: Db) {
   // ---------- leitura (todos os usuários logados) ----------
   app.get('/api/me', async (req) => {
     const u = eu(req);
-    return { id: u.id, login: u.login, nome: u.nomeExibicao, isAdmin: u.admin, vinculo: u.vinculo };
+    return { id: u.id, login: u.login, nome: u.nomeExibicao, isAdmin: u.admin, vinculo: u.vinculo, precisaNome: u.login.startsWith('tmp-') && !u.vinculo };
   });
 
   app.get('/api/metas', async () =>
@@ -95,13 +98,47 @@ export async function rotasApi(app: FastifyInstance, db: Db) {
   // ---------- vínculo ----------
   app.put<{ Params: { id: string } }>('/api/vinculos/:id', async (req) => {
     const u = eu(req);
-    if (req.params.id !== u.id) exigirAdmin(u);
-    const { nome } = ler(vinculoBody, req.body);
-    const [alvo] = await db.select({ id: usuarios.id }).from(usuarios).where(eq(usuarios.id, req.params.id));
+    const proprio = req.params.id === u.id;
+    if (!proprio) exigirAdmin(u);
+    const nome = normalizarNomeVinculo(ler(vinculoBody, req.body).nome);
+    if (!nomeVinculoValido(nome)) throw new ErroHttp(400, 'Use apenas letras, com a primeira letra maiúscula.');
+    const lista = (await pessoas()).nomes().filter((n) => n !== 'Governança Técnica');
+    if (!lista.includes(nome)) throw new ErroHttp(400, 'Escolha um nome da lista de responsáveis.');
+    const [alvo] = await db.select({ id: usuarios.id, login: usuarios.login }).from(usuarios).where(eq(usuarios.id, req.params.id));
     if (!alvo) throw naoEncontrado();
-    await db.insert(vinculos).values({ usuarioId: alvo.id, nome, em: new Date() })
-      .onConflictDoUpdate({ target: vinculos.usuarioId, set: { nome, em: new Date() } });
-    return { id: alvo.id, nome };
+    const [atual] = await db.select().from(vinculos).where(eq(vinculos.usuarioId, alvo.id));
+    if (proprio && atual) throw new ErroHttp(403, 'O nome já foi confirmado e não pode ser alterado.');
+    const [ocupado] = await db.select().from(vinculos).where(eq(vinculos.nome, nome));
+    if (ocupado && ocupado.usuarioId !== alvo.id) throw new ErroHttp(409, 'Já existe um usuário com esse nome e sobrenome.');
+    const loginNovo = proprio && alvo.login.startsWith('tmp-') ? loginDoNome(nome) : null;
+    if (loginNovo) {
+      const [loginUsado] = await db.select({ id: usuarios.id }).from(usuarios).where(eq(usuarios.login, loginNovo));
+      if (loginUsado && loginUsado.id !== alvo.id) throw new ErroHttp(409, 'Já existe uma conta com esse usuário.');
+    }
+    try {
+      await db.transaction(async (tx) => {
+        if (atual) {
+          await tx.update(vinculos).set({ nome, em: new Date() }).where(eq(vinculos.usuarioId, alvo.id));
+        } else {
+          await tx.insert(vinculos).values({ usuarioId: alvo.id, nome, em: new Date() });
+        }
+        if (loginNovo) await tx.update(usuarios).set({ login: loginNovo, nomeExibicao: nome }).where(eq(usuarios.id, alvo.id));
+      });
+    } catch (e) {
+      const pg = e as { code?: string; cause?: { code?: string } };
+      if ((pg.code ?? pg.cause?.code) === '23505') throw new ErroHttp(409, 'Já existe um usuário com esse nome e sobrenome.');
+      throw e;
+    }
+    return { id: alvo.id, nome, login: loginNovo ?? alvo.login };
+  });
+
+  app.post('/api/senha', async (req) => {
+    const u = eu(req);
+    const b = ler(senhaBody, req.body);
+    const [conta] = await db.select().from(usuarios).where(eq(usuarios.id, u.id));
+    if (!conta || !(await senhaConfere(conta.senhaHash, b.atual))) throw new ErroHttp(400, 'Senha atual incorreta.');
+    await db.update(usuarios).set({ senhaHash: await gerarHash(b.nova) }).where(eq(usuarios.id, u.id));
+    return { ok: true };
   });
 
   // ---------- check-ins ----------
@@ -237,6 +274,13 @@ export async function rotasApi(app: FastifyInstance, db: Db) {
     const invalidas = lista.filter((a) => !validas.has(a));
     if (invalidas.length) throw new ErroHttp(400, 'Área desconhecida: ' + invalidas.join(', '));
   };
+  const pessoaDaDependencia = (areas: string[], pessoa: string) => {
+    if (!areas.length) return '';
+    const nome = normalizarTextoLetras(pessoa);
+    if (!nome) throw new ErroHttp(400, 'Informe o nome do colaborador da área dependente.');
+    if (!textoLetrasValido(nome)) throw new ErroHttp(400, 'O nome do colaborador usa apenas letras.');
+    return nome;
+  };
   const metaParaAlterar = async (tx: Tx, id: string) => {
     const [m] = await tx.select().from(metas).where(and(eq(metas.id, id), isNull(metas.removidoEm))).for('update');
     if (!m) throw naoEncontrado();
@@ -248,13 +292,15 @@ export async function rotasApi(app: FastifyInstance, db: Db) {
     const b = ler(metaBody, req.body);
     if (!(await continuaDono(u, b.responsavel))) throw negado();
     await exigirAreas(b.depende_areas);
+    const dependePessoa = pessoaDaDependencia(b.depende_areas, b.depende_pessoa);
     const m = await db.transaction(async (tx) => {
       const [{ max }] = await tx.select({ max: sql<number>`coalesce(max(${metas.ordem}), 0)::int` }).from(metas);
       const [nova] = await tx.insert(metas).values({
         id: 'M-' + randomUUID().slice(0, 8), ordem: max + 1, area: b.area, sub: b.sub, responsavel: b.responsavel,
         indicador: b.indicador, meta: b.meta, alvo: b.alvo, unidade: b.unidade, direcao: b.direcao, ciclo: b.ciclo,
         prazo: b.prazo, statusPe: b.status_pe, detalhe: b.detalhe, comoRealizar: b.como_realizar,
-        dependeAreas: b.depende_areas, dependencia: b.depende_areas.length ? b.dependencia : '', fonte: 'Incluída no painel',
+        dependeAreas: b.depende_areas, dependencia: b.depende_areas.length ? b.dependencia : '',
+        dependePessoa, fonte: 'Incluída no painel',
       }).returning();
       await tx.insert(metaHistorico).values({ id: randomUUID(), metaId: nova.id, tipo: 'inclusao', antes: null, depois: valoresMeta(nova), por: u.id, em: new Date() });
       return nova;
@@ -264,7 +310,7 @@ export async function rotasApi(app: FastifyInstance, db: Db) {
 
   app.patch<{ Params: { id: string } }>('/api/metas/:id', async (req) => {
     const u = eu(req);
-    const { status_pe, como_realizar, depende_areas, dependencia, ...b } = ler(metaPatch, req.body);
+    const { status_pe, como_realizar, depende_areas, dependencia, depende_pessoa, ...b } = ler(metaPatch, req.body);
     return db.transaction(async (tx) => {
       const atual = await metaParaAlterar(tx, req.params.id);
       if (!(await podeMeta(u, atual))) throw negado();
@@ -272,6 +318,8 @@ export async function rotasApi(app: FastifyInstance, db: Db) {
       if (depende_areas) await exigirAreas(depende_areas);
       const agora = new Date();
       const areas = depende_areas ?? atual.dependeAreas;
+      const mudouDep = depende_areas !== undefined || dependencia !== undefined || depende_pessoa !== undefined;
+      const pessoa = !areas.length ? '' : mudouDep ? pessoaDaDependencia(areas, depende_pessoa ?? atual.dependePessoa) : atual.dependePessoa;
       const [m] = await tx.update(metas)
         .set({
           ...b,
@@ -280,6 +328,7 @@ export async function rotasApi(app: FastifyInstance, db: Db) {
           dependeAreas: areas,
           // sem área, não há dependência a descrever
           dependencia: areas.length ? (dependencia ?? atual.dependencia) : '',
+          dependePessoa: pessoa,
           editadoEm: agora, editadoPor: u.id,
         })
         .where(eq(metas.id, atual.id)).returning();
@@ -296,6 +345,19 @@ export async function rotasApi(app: FastifyInstance, db: Db) {
     await db.transaction(async (tx) => {
       const m = await metaParaAlterar(tx, req.params.id);
       if (!(await podeMeta(u, m))) throw negado();
+      if (!u.admin) {
+        const motivo = normalizarTextoLetras(ler(remocaoMetaBody, req.body).motivo);
+        if (!textoLetrasValido(motivo)) throw new ErroHttp(400, 'O motivo da exclusão usa apenas letras.');
+        const agora = new Date();
+        await tx.update(metas).set({ removidoEm: agora, removidoPor: u.id, motivoRemocao: motivo }).where(eq(metas.id, m.id));
+        await tx.update(acoes).set({ removidoEm: agora, removidoPor: u.id }).where(and(eq(acoes.metaId, m.id), isNull(acoes.removidoEm)));
+        await tx.insert(metaHistorico).values({
+          id: randomUUID(), metaId: m.id, tipo: 'remocao', antes: valoresMeta(m),
+          depois: { ...valoresMeta(m), motivo_remocao: motivo },
+          por: u.id, em: agora,
+        });
+        return;
+      }
       const agora = new Date();
       await tx.update(metas).set({ removidoEm: agora, removidoPor: u.id }).where(eq(metas.id, m.id));
       await tx.update(acoes).set({ removidoEm: agora, removidoPor: u.id }).where(and(eq(acoes.metaId, m.id), isNull(acoes.removidoEm)));
@@ -322,5 +384,5 @@ export async function rotasApi(app: FastifyInstance, db: Db) {
   // Metas removidas, com quem removeu e quando, para consultar o histórico depois da remoção.
   app.get('/api/metas-removidas', async () =>
     (await db.select().from(metas).where(isNotNull(metas.removidoEm)).orderBy(desc(metas.removidoEm)))
-      .map((m) => ({ ...metaJson(m), removido_em: m.removidoEm!.toISOString(), removido_por: m.removidoPor })));
+      .map((m) => ({ ...metaJson(m), removido_em: m.removidoEm!.toISOString(), removido_por: m.removidoPor, motivo_remocao: m.motivoRemocao })));
 }

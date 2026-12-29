@@ -26,7 +26,7 @@ export const CONTAS = [
   { id: 'u-qateste2', login: 'qateste2', nomeExibicao: 'QATeste 2', perfil: 'contribuidor', senha: 'SEED_QATESTE2_PASSWORD' },
 ] as const;
 
-export async function semearContas(db: Db, config: Config) {
+export async function semearContas(db: Db, config: Pick<Config, 'SEED_ADMIN_PASSWORD' | 'SEED_QATESTE1_PASSWORD' | 'SEED_QATESTE2_PASSWORD'>) {
   for (const c of CONTAS) {
     const senha = config[c.senha];
     const [atual] = await db.select().from(usuarios).where(sql`${usuarios.id} = ${c.id}`);
@@ -36,6 +36,8 @@ export async function semearContas(db: Db, config: Config) {
       await db.update(usuarios).set({ senhaHash: await gerarHash(senha) }).where(sql`${usuarios.id} = ${c.id}`);
     }
   }
+  // Contas de teste ficam sem vínculo com nome de responsável, no QA local e em produção.
+  await db.delete(vinculos).where(sql`${vinculos.usuarioId} in ('u-admin', 'u-qateste1', 'u-qateste2')`);
 }
 
 export async function semearColaboradores(db: Db) {
@@ -46,11 +48,14 @@ export async function semearColaboradores(db: Db) {
     const login = loginDoNome(nome);
     const id = idDoLogin(login);
     const [atual] = await db.select({ id: usuarios.id }).from(usuarios).where(sql`${usuarios.login} = ${login}`);
+    const email = `${login}@auditeste.com.br`;
     if (!atual) {
       await db.insert(usuarios).values({
-        id, login, nomeExibicao: nome, perfil: 'contribuidor', senhaHash: await gerarHash(senhaDoNome(nome)),
+        id, login, email, nomeExibicao: nome, perfil: 'contribuidor', senhaHash: await gerarHash(senhaDoNome(nome)),
       });
       criados++;
+    } else {
+      await db.update(usuarios).set({ email }).where(sql`${usuarios.id} = ${atual.id} and ${usuarios.email} is null`);
     }
     const usuarioId = atual?.id ?? id;
     await db.insert(vinculos).values({ usuarioId, nome, em: new Date() })

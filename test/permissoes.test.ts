@@ -15,6 +15,7 @@ const config = {
 };
 const { db, pool } = criarDb(URL_TESTE);
 let app: FastifyInstance;
+const emails: { para: string; assunto: string; texto: string }[] = [];
 
 const entrar = async (login: string, senha: string) => {
   const r = await app.inject({ method: 'POST', url: '/api/login', payload: { login, senha } });
@@ -33,19 +34,25 @@ beforeAll(async () => {
   await semearContas(db, config);
   await semearCatalogo(db);
   await semearColaboradores(db);
-  app = await criarApp(db, { producao: false, log: false });
+  app = await criarApp(db, {
+    producao: false, log: false, appUrl: 'http://localhost:3000',
+    enviarEmail: async (msg) => { emails.push(msg); },
+  });
   admin = await entrar('admin', config.SEED_ADMIN_PASSWORD);
   qa1 = await entrar('qateste1', config.SEED_QATESTE1_PASSWORD);
   qa2 = await entrar('qateste2', config.SEED_QATESTE2_PASSWORD);
 });
 
 beforeEach(async () => {
-  await db.execute(sql`delete from checkin_correcoes; delete from checkins; delete from vinculos;
+  emails.length = 0;
+  await db.execute(sql`delete from redefinicoes_senha; delete from login_falhas;
+    delete from checkin_correcoes; delete from checkins; delete from vinculos;
     delete from acao_historico; delete from acoes where extra = true;
     delete from meta_historico; delete from metas where fonte = 'Incluída no painel';
-    update metas set removido_em = null, removido_por = null, como_realizar = '', depende_areas = '{}', dependencia = '';
+    update metas set removido_em = null, removido_por = null, motivo_remocao = '', como_realizar = '', depende_areas = '{}', dependencia = '', depende_pessoa = '';
     update acoes set removido_em = null, removido_por = null;
-    delete from usuarios where email is not null;`);  // QATeste 1 responde por Amanda Man (metas F*); QATeste 2 por Rafael Ramos (metas A*)
+    delete from usuarios where email is not null and id ~ '^u-[0-9a-f]{8}-';`);
+  // QATeste 1 responde por Amanda Man (metas F*); QATeste 2 por Rafael Ramos (metas A*)
   expect((await chamar(qa1, 'PUT', '/api/vinculos/u-qateste1', { nome: 'Amanda Man' })).statusCode).toBe(200);
   expect((await chamar(qa2, 'PUT', '/api/vinculos/u-qateste2', { nome: 'Rafael Ramos' })).statusCode).toBe(200);
 });
@@ -76,34 +83,52 @@ describe('login', () => {
     await chamar(s, 'POST', '/api/logout');
     expect((await chamar(s, 'GET', '/api/me')).statusCode).toBe(401);
   });
+
+  it('contas de teste entram e a subida remove qualquer vínculo delas', async () => {
+    expect((await chamar(admin, 'PUT', '/api/vinculos/u-qateste1', { nome: 'Amanda Man' })).statusCode).toBe(200);
+    await semearContas(db, config);
+    const me = await chamar(admin, 'GET', '/api/me');
+    expect(me.json()).toMatchObject({ login: 'admin', isAdmin: true, vinculo: null });
+    const qa = await entrar('qateste1', config.SEED_QATESTE1_PASSWORD);
+    expect((await chamar(qa, 'GET', '/api/me')).json()).toMatchObject({ login: 'qateste1', isAdmin: false, vinculo: null });
+    expect((await chamar(qa, 'POST', '/api/checkins', checkin('m:F1'))).statusCode).toBe(403);
+  });
 });
 
 describe('cadastro no primeiro acesso', () => {
-  const novo = { email: 'Joana.Silva@Auditeste.com.br', login: 'joana.silva', senha: 'senha-forte-1', confirmacao: 'senha-forte-1' };
+  const novo = { email: 'Joana.Silva@Auditeste.com.br', senha: 'senha-forte-1', confirmacao: 'senha-forte-1' };
+  const nomeNovo = 'Analista de RH Pleno (a contratar)';
+  const loginNovo = loginDoNome(nomeNovo);
   const cadastrar = (payload: object) => app.inject({ method: 'POST', url: '/api/cadastro', payload });
 
-  it('cria conta de contribuidor, já com sessão, e permite entrar por usuário ou e-mail', async () => {
-    const r = await cadastrar({ ...novo, perfil: 'admin', id: 'u-admin' });
+  it('cria conta de contribuidor, já com sessão, e permite entrar pelo e-mail', async () => {
+    const r = await cadastrar({ ...novo, perfil: 'admin', id: 'u-admin', login: 'joana.silva' });
     expect(r.statusCode).toBe(201);
     const c = r.cookies.find((x) => x.name === 'metas_sid')!;
     const me = await chamar({ cookie: `metas_sid=${c.value}` }, 'GET', '/api/me');
-    expect(me.json()).toMatchObject({ login: 'joana.silva', isAdmin: false, vinculo: null });
+    expect(me.json()).toMatchObject({ isAdmin: false, vinculo: null, precisaNome: true });
     expect(me.json().id).not.toBe('u-admin');
-    const [u] = (await db.execute(sql`select email, senha_hash from usuarios where login = 'joana.silva'`)).rows as { email: string; senha_hash: string }[];
+    expect(String(me.json().login).startsWith('tmp-')).toBe(true);
+    const [u] = (await db.execute(sql`select email, senha_hash from usuarios where email = 'joana.silva@auditeste.com.br'`)).rows as { email: string; senha_hash: string }[];
     expect(u.email).toBe('joana.silva@auditeste.com.br');
     expect(u.senha_hash.startsWith('$argon2id$')).toBe(true);
-    await entrar('joana.silva', novo.senha);
     await entrar('JOANA.SILVA@auditeste.com.br', novo.senha);
   });
 
-  it('nova conta escolhe o nome e passa a responder pelas metas dele', async () => {
+  it('nova conta escolhe o nome, o nome vira o usuário e passa a responder pelas metas dele', async () => {
     const r = await cadastrar(novo);
     const s = { cookie: `metas_sid=${r.cookies.find((x) => x.name === 'metas_sid')!.value}` };
     const nomes = (await chamar(s, 'GET', '/api/pessoas')).json() as string[];
     expect(nomes).toContain('Amanda Man');
     expect(nomes).not.toContain('Governança Técnica');
-    expect((await chamar(s, 'PUT', `/api/vinculos/${r.json().id}`, { nome: 'Amanda Man' })).statusCode).toBe(200);
-    expect((await chamar(s, 'POST', '/api/checkins', checkin('m:F1'))).statusCode).toBe(201);
+    const v = await chamar(s, 'PUT', `/api/vinculos/${r.json().id}`, { nome: nomeNovo });
+    expect(v.statusCode).toBe(200);
+    expect(v.json()).toMatchObject({ nome: nomeNovo, login: loginNovo });
+    expect((await chamar(s, 'GET', '/api/me')).json()).toMatchObject({ login: loginNovo, vinculo: nomeNovo, precisaNome: false });
+    await entrar(loginNovo, novo.senha);
+    const metas = (await chamar(s, 'GET', '/api/metas')).json() as { id: string; responsavel: string }[];
+    const dela = metas.find((m) => m.responsavel === nomeNovo);
+    expect((await chamar(s, 'POST', '/api/checkins', checkin('m:' + dela!.id))).statusCode).toBe(201);
     expect((await chamar(s, 'POST', '/api/checkins', checkin('m:A01'))).statusCode).toBe(403);
   });
 
@@ -113,11 +138,9 @@ describe('cadastro no primeiro acesso', () => {
     expect(r.json().campo).toBe('confirmacao');
   });
 
-  it('recusa senha curta, e-mail inválido e usuário inválido', async () => {
+  it('recusa senha curta e e-mail inválido', async () => {
     expect((await cadastrar({ ...novo, senha: 'curta', confirmacao: 'curta' })).statusCode).toBe(400);
     expect((await cadastrar({ ...novo, email: 'nao-e-email' })).statusCode).toBe(400);
-    expect((await cadastrar({ ...novo, login: 'ab' })).statusCode).toBe(400);
-    expect((await cadastrar({ ...novo, login: 'com espaço' })).statusCode).toBe(400);
   });
 
   it('recusa e-mail de fora da Auditeste', async () => {
@@ -128,18 +151,16 @@ describe('cadastro no primeiro acesso', () => {
     }
   });
 
-  it('recusa usuário ou e-mail já usados, inclusive as contas fixas', async () => {
+  it('recusa e-mail já usado, inclusive o das contas dos colaboradores', async () => {
     expect((await cadastrar(novo)).statusCode).toBe(201);
-    expect((await cadastrar({ ...novo, login: 'outro.login' })).statusCode).toBe(409);
-    expect((await cadastrar({ ...novo, email: 'outra@auditeste.com.br' })).statusCode).toBe(409);
-    expect((await cadastrar({ ...novo, login: 'admin', email: 'x@auditeste.com.br' })).statusCode).toBe(409);
-    expect((await cadastrar({ ...novo, login: 'QATESTE1', email: 'y@auditeste.com.br' })).statusCode).toBe(409);
+    expect((await cadastrar(novo)).statusCode).toBe(409);
+    expect((await cadastrar({ ...novo, email: 'laura.ramos@auditeste.com.br' })).statusCode).toBe(409);
   });
 
   it('não grava nada quando o cadastro é recusado', async () => {
     await cadastrar({ ...novo, confirmacao: 'diferente-1' });
     await cadastrar({ ...novo, email: 'joana@gmail.com' });
-    const r = await app.inject({ method: 'POST', url: '/api/login', payload: { login: novo.login, senha: novo.senha } });
+    const r = await app.inject({ method: 'POST', url: '/api/login', payload: { login: novo.email, senha: novo.senha } });
     expect(r.statusCode).toBe(401);
   });
 
@@ -159,6 +180,7 @@ describe('contas dos colaboradores', () => {
   });
 
   it('entra já vinculado ao próprio nome e só altera as metas dele', async () => {
+    await db.execute(sql`delete from vinculos`);
     await semearColaboradores(db);
     const s = await entrar('laura.ramos', senhaDoNome('Laura Ramos'));
     const me = await chamar(s, 'GET', '/api/me');
@@ -344,7 +366,7 @@ describe('metas', () => {
     await db.execute(sql`delete from vinculos where usuario_id = 'u-qateste1'`);
     expect((await chamar(qa1, 'POST', '/api/metas', nova)).statusCode).toBe(403);
     expect((await chamar(qa1, 'PATCH', '/api/metas/F1', { meta: 'x' })).statusCode).toBe(403);
-    expect((await chamar(qa1, 'DELETE', '/api/metas/F1')).statusCode).toBe(403);
+    expect((await chamar(qa1, 'DELETE', '/api/metas/F1', { motivo: 'Meta duplicada' })).statusCode).toBe(403);
   });
 
   it('contribuidor edita a própria meta e o histórico guarda o valor e o texto anteriores', async () => {
@@ -364,7 +386,7 @@ describe('metas', () => {
 
   it('contribuidor não edita nem remove meta de outra pessoa', async () => {
     expect((await chamar(qa1, 'PATCH', '/api/metas/A01', { meta: 'x' })).statusCode).toBe(403);
-    expect((await chamar(qa1, 'DELETE', '/api/metas/A01')).statusCode).toBe(403);
+    expect((await chamar(qa1, 'DELETE', '/api/metas/A01', { motivo: 'Meta duplicada' })).statusCode).toBe(403);
     expect(await historico('A01')).toHaveLength(0);
   });
 
@@ -376,13 +398,15 @@ describe('metas', () => {
   });
 
   it('contribuidor remove a própria meta e o histórico guarda o que ela era', async () => {
-    expect((await chamar(qa1, 'DELETE', '/api/metas/F1')).statusCode).toBe(204);
+    expect((await chamar(qa1, 'DELETE', '/api/metas/F1')).statusCode).toBe(400);
+    expect((await chamar(qa1, 'DELETE', '/api/metas/F1', { motivo: 'meta 2' })).statusCode).toBe(400);
+    expect((await chamar(qa1, 'DELETE', '/api/metas/F1', { motivo: 'meta duplicada no planejamento' })).statusCode).toBe(204);
     const metas = (await chamar(qa2, 'GET', '/api/metas')).json();
     expect(metas.some((m: { id: string }) => m.id === 'F1')).toBe(false);
     const [rem] = await historico('F1');
-    expect(rem).toMatchObject({ tipo: 'remocao', depois: null, por: 'u-qateste1', antes: { responsavel: 'Amanda Man' } });
+    expect(rem).toMatchObject({ tipo: 'remocao', por: 'u-qateste1', antes: { responsavel: 'Amanda Man' }, depois: { motivo_remocao: 'Meta duplicada no planejamento' } });
     const removidas = (await chamar(qa2, 'GET', '/api/metas-removidas')).json();
-    expect(removidas.find((m: { id: string }) => m.id === 'F1')).toMatchObject({ removido_por: 'u-qateste1' });
+    expect(removidas.find((m: { id: string }) => m.id === 'F1')).toMatchObject({ removido_por: 'u-qateste1', motivo_remocao: 'Meta duplicada no planejamento' });
     expect((await chamar(qa1, 'PATCH', '/api/metas/F1', { meta: 'x' })).statusCode).toBe(404);
   });
 
@@ -395,15 +419,17 @@ describe('metas', () => {
   });
 
   it('responsável marca dependência de mais de uma área; sem área, a descrição é limpa', async () => {
-    const p = await chamar(qa1, 'PATCH', '/api/metas/F1', { depende_areas: ['Comercial', 'Marketing', 'Comercial'], dependencia: 'Previsão de vendas até o dia 5' });
+    expect((await chamar(qa1, 'PATCH', '/api/metas/F1', { depende_areas: ['Comercial'], dependencia: 'Previsão de vendas até o dia 5' })).statusCode).toBe(400);
+    expect((await chamar(qa1, 'PATCH', '/api/metas/F1', { depende_areas: ['Comercial'], dependencia: 'Previsão', depende_pessoa: 'Laura 2' })).statusCode).toBe(400);
+    const p = await chamar(qa1, 'PATCH', '/api/metas/F1', { depende_areas: ['Comercial', 'Marketing', 'Comercial'], dependencia: 'Previsão de vendas até o dia 5', depende_pessoa: 'amanda man' });
     expect(p.statusCode).toBe(200);
-    expect(p.json()).toMatchObject({ depende_areas: ['Comercial', 'Marketing'], dependencia: 'Previsão de vendas até o dia 5' });
+    expect(p.json()).toMatchObject({ depende_areas: ['Comercial', 'Marketing'], dependencia: 'Previsão de vendas até o dia 5', depende_pessoa: 'Amanda man' });
     const q = await chamar(qa1, 'PATCH', '/api/metas/F1', { depende_areas: [] });
-    expect(q.json()).toMatchObject({ depende_areas: [], dependencia: '' });
+    expect(q.json()).toMatchObject({ depende_areas: [], dependencia: '', depende_pessoa: '' });
     const [ed] = await historico('F1');
-    expect(ed).toMatchObject({ antes: { depende_areas: ['Comercial', 'Marketing'], dependencia: 'Previsão de vendas até o dia 5' }, depois: { depende_areas: [], dependencia: '' } });
-    const n = await chamar(qa1, 'POST', '/api/metas', { ...nova, dependencia: 'sem área' });
-    expect(n.json()).toMatchObject({ depende_areas: [], dependencia: '' });
+    expect(ed).toMatchObject({ antes: { depende_areas: ['Comercial', 'Marketing'], dependencia: 'Previsão de vendas até o dia 5', depende_pessoa: 'Amanda man' }, depois: { depende_areas: [], dependencia: '', depende_pessoa: '' } });
+    const n = await chamar(qa1, 'POST', '/api/metas', { ...nova, dependencia: 'sem área', depende_pessoa: 'Amanda Man' });
+    expect(n.json()).toMatchObject({ depende_areas: [], dependencia: '', depende_pessoa: '' });
   });
 
   it('rejeita dependência de área que não existe', async () => {
@@ -416,7 +442,7 @@ describe('metas', () => {
     expect((await chamar(qa1, 'PATCH', '/api/metas/A01', { como_realizar: 'x' })).statusCode).toBe(403);
     expect((await chamar(qa1, 'PATCH', '/api/metas/A01', { depende_areas: ['Comercial'], dependencia: 'x' })).statusCode).toBe(403);
     expect((await chamar(qa2, 'GET', '/api/metas')).json().find((m: { id: string }) => m.id === 'A01'))
-      .toMatchObject({ como_realizar: '', depende_areas: [] });
+      .toMatchObject({ como_realizar: '', depende_areas: [], depende_pessoa: '' });
   });
 
   it('histórico e metas removidas exigem login', async () => {
@@ -443,6 +469,61 @@ describe('vínculo', () => {
   });
 
   it('admin corrige o vínculo de outra pessoa', async () => {
-    expect((await chamar(admin, 'PUT', '/api/vinculos/u-qateste2', { nome: 'Amanda Man' })).statusCode).toBe(200);
+    expect((await chamar(admin, 'PUT', '/api/vinculos/u-qateste2', { nome: 'Bruna' })).statusCode).toBe(200);
+  });
+
+  it('depois do primeiro vínculo o próprio usuário não altera o nome', async () => {
+    expect((await chamar(qa1, 'PUT', '/api/vinculos/u-qateste1', { nome: 'Bruna' })).statusCode).toBe(403);
+  });
+
+  it('não permite dois usuários com o mesmo nome', async () => {
+    await db.execute(sql`delete from vinculos where usuario_id = 'u-qateste2'`);
+    expect((await chamar(qa2, 'PUT', '/api/vinculos/u-qateste2', { nome: 'Amanda Man' })).statusCode).toBe(409);
+  });
+
+  it('recusa nome com número ou primeira letra minúscula', async () => {
+    await db.execute(sql`delete from vinculos where usuario_id = 'u-qateste2'`);
+    expect((await chamar(qa2, 'PUT', '/api/vinculos/u-qateste2', { nome: 'amanda Man' })).statusCode).toBe(400);
+    expect((await chamar(qa2, 'PUT', '/api/vinculos/u-qateste2', { nome: 'Amanda 2' })).statusCode).toBe(400);
+  });
+});
+
+describe('senha', () => {
+  it('altera a senha do usuário logado', async () => {
+    const r = await chamar(qa1, 'POST', '/api/senha', { atual: config.SEED_QATESTE1_PASSWORD, nova: 'nova-senha-1', confirmacao: 'nova-senha-1' });
+    expect(r.statusCode).toBe(200);
+    expect((await app.inject({ method: 'POST', url: '/api/login', payload: { login: 'qateste1', senha: 'nova-senha-1' } })).statusCode).toBe(200);
+    await chamar(qa1, 'POST', '/api/senha', { atual: 'nova-senha-1', nova: config.SEED_QATESTE1_PASSWORD, confirmacao: config.SEED_QATESTE1_PASSWORD });
+  });
+
+  it('recusa troca com senha atual errada', async () => {
+    expect((await chamar(qa1, 'POST', '/api/senha', { atual: 'errada', nova: 'nova-senha-1', confirmacao: 'nova-senha-1' })).statusCode).toBe(400);
+  });
+
+  it('depois de 5 falhas o login pede redefinição e o e-mail recebe o link', async () => {
+    await db.execute(sql`delete from vinculos`);
+    await semearColaboradores(db);
+    for (let i = 0; i < 4; i++) {
+      const r = await app.inject({ method: 'POST', url: '/api/login', payload: { login: 'laura.ramos', senha: 'errada' } });
+      expect(r.statusCode).toBe(401);
+      expect(r.json().redefinir).toBeFalsy();
+    }
+    const quinta = await app.inject({ method: 'POST', url: '/api/login', payload: { login: 'laura.ramos', senha: 'errada' } });
+    expect(quinta.statusCode).toBe(401);
+    expect(quinta.json().redefinir).toBe(true);
+    const pedido = await app.inject({ method: 'POST', url: '/api/senha/redefinir', payload: { email: 'laura.ramos@auditeste.com.br' } });
+    expect(pedido.statusCode).toBe(200);
+    expect(emails).toHaveLength(1);
+    expect(emails[0].para).toBe('laura.ramos@auditeste.com.br');
+    const token = new URL(emails[0].texto.split('\n').find((l) => l.startsWith('http'))!).searchParams.get('token');
+    const nova = await app.inject({ method: 'POST', url: '/api/senha/nova', payload: { token, senha: 'senha-nova-9', confirmacao: 'senha-nova-9' } });
+    expect(nova.statusCode).toBe(200);
+    expect((await app.inject({ method: 'POST', url: '/api/login', payload: { login: 'laura.ramos', senha: 'senha-nova-9' } })).statusCode).toBe(200);
+    const { gerarHash } = await import('../src/auth/senha.js');
+    await db.execute(sql`update usuarios set senha_hash = ${await gerarHash(senhaDoNome('Laura Ramos'))} where login = 'laura.ramos'`);
+  });
+
+  it('redefinição com e-mail de fora da Auditeste é recusada', async () => {
+    expect((await app.inject({ method: 'POST', url: '/api/senha/redefinir', payload: { email: 'laura@gmail.com' } })).statusCode).toBe(400);
   });
 });

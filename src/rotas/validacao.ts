@@ -11,12 +11,31 @@ export const loginBody = z.object({ login: texto(120).min(1), senha: z.string().
 
 export const cadastroBody = z.object({
   email: z.string().trim().toLowerCase().max(120).pipe(z.email()),
-  login: z.string().trim().toLowerCase().regex(/^[a-z0-9][a-z0-9._-]{2,39}$/),
   senha: z.string().min(8).max(200),
   confirmacao: z.string().max(200),
 }).refine((b) => b.senha === b.confirmacao, { path: ['confirmacao'], message: 'As senhas não conferem.' });
 
+export const remocaoMetaBody = z.object({
+  motivo: texto(200).min(1),
+});
+
 export const vinculoBody = z.object({ nome: texto(120).min(1) });
+
+export const senhaBody = z.object({
+  atual: z.string().min(1).max(200),
+  nova: z.string().min(8).max(200),
+  confirmacao: z.string().max(200),
+}).refine((b) => b.nova === b.confirmacao, { path: ['confirmacao'], message: 'As senhas não conferem.' });
+
+export const redefinirPedidoBody = z.object({
+  email: z.string().trim().toLowerCase().max(120).pipe(z.email()),
+});
+
+export const redefinirSenhaBody = z.object({
+  token: z.string().min(20).max(200),
+  senha: z.string().min(8).max(200),
+  confirmacao: z.string().max(200),
+}).refine((b) => b.senha === b.confirmacao, { path: ['confirmacao'], message: 'As senhas não conferem.' });
 
 export const checkinBody = z.object({
   ref: z.string().regex(/^[am]:[\w-]{1,60}$/),
@@ -66,6 +85,7 @@ export const metaBody = z.object({
   como_realizar: texto(2000).default(''),
   depende_areas: areas.default([]),
   dependencia: texto(400).default(''),
+  depende_pessoa: texto(120).default(''),
 });
 
 export const metaPatch = z.object({
@@ -84,4 +104,5 @@ export const metaPatch = z.object({
   como_realizar: texto(2000),
   depende_areas: areas,
   dependencia: texto(400),
+  depende_pessoa: texto(120),
 }).partial();

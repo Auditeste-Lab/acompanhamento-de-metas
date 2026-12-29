@@ -21,16 +21,28 @@
       </div>
       <p class="err" id="login-err" role="alert" hidden></p>
       <button class="btn btn-g btn-bloco" type="submit" id="entrar">Entrar</button>
+      <p class="login-alt" id="redefinir-abrir" hidden><button type="button" class="lnk" data-ir="redefinir">Redefinir senha</button></p>
       <p class="login-alt">Primeiro acesso? <button type="button" class="lnk" data-ir="cadastro">Criar meu acesso</button></p>
+    </form>
+
+    <form class="card login-card" id="form-redef" novalidate hidden>
+      <div>
+        <h1 class="login-t">Redefinir senha</h1>
+        <p class="sub">Informe seu e-mail da Auditeste. Enviaremos um link para criar uma nova senha.</p>
+      </div>
+      <div class="fg"><label for="redef-email">E-mail</label><input id="redef-email" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="nome@auditeste.com.br" required></div>
+      <p class="err" id="redef-err" role="alert" hidden></p>
+      <p class="info" id="redef-ok" hidden></p>
+      <button class="btn btn-g btn-bloco" type="submit" id="redef-enviar">Enviar link</button>
+      <p class="login-alt"><button type="button" class="lnk" data-ir="login">Voltar ao login</button></p>
     </form>
 
     <form class="card login-card" id="form-cad" novalidate hidden>
       <div>
         <h1 class="login-t">Primeiro acesso</h1>
-        <p class="sub">Crie seu usuário e senha. Use seu e-mail da Auditeste.</p>
+        <p class="sub">Crie seu acesso com o e-mail da Auditeste. Em seguida você escolhe seu nome, e ele vira o seu usuário.</p>
       </div>
       <div class="fg"><label for="cad-email">E-mail</label><input id="cad-email" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="nome@auditeste.com.br" required></div>
-      <div class="fg"><label for="cad-login">Usuário <small>(3 a 40 letras minúsculas, números, ponto ou hífen)</small></label><input id="cad-login" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="40" required></div>
       <div class="fg"><label for="cad-senha">Senha <small>(mínimo 8 caracteres)</small></label>
         <div class="senha-w"><input id="cad-senha" type="password" autocomplete="new-password" minlength="8" required><button type="button" class="olho" aria-label="Mostrar senha" aria-pressed="false"></button></div>
       </div>
@@ -46,12 +58,12 @@
     <form class="card login-card" id="form-nome" novalidate hidden>
       <div>
         <h1 class="login-t">Quem é você?</h1>
-        <p class="sub">Escolha seu nome na lista de responsáveis. Assim você vê e atualiza as suas metas.</p>
+        <p class="sub">Escolha seu nome na lista de responsáveis. Ele passa a ser o seu usuário de login.</p>
       </div>
       <div class="fg"><label for="nome-sel">Seu nome</label><select id="nome-sel" required><option value="">Carregando…</option></select></div>
+      <p class="sub">O nome usa apenas letras, com a primeira maiúscula. Depois de confirmar, não será possível alterar.</p>
       <p class="err" id="nome-err" role="alert" hidden></p>
       <button class="btn btn-g btn-bloco" type="submit" id="nome-ok">Continuar</button>
-      <p class="login-alt"><button type="button" class="lnk" id="nome-pular">Escolher depois</button></p>
     </form>
     <p class="login-rod">2027 Auditeste</p>
   </div>
@@ -64,7 +76,7 @@
 <script>
 (() => {
   const $ = (s) => document.querySelector(s);
-  const forms = {login: $('#form-login'), cadastro: $('#form-cad'), nome: $('#form-nome')};
+  const forms = {login: $('#form-login'), cadastro: $('#form-cad'), nome: $('#form-nome'), redefinir: $('#form-redef')};
   const ir = (v) => {
     Object.entries(forms).forEach(([k, f]) => { f.hidden = k !== v; });
     const foco = forms[v].querySelector('input,select'); if (foco) foco.focus();
@@ -88,7 +100,9 @@
     try {
       const r = await enviar('/api/login', {login, senha});
       if (r.ok) { location.replace('/visao-geral/'); return; }
-      erro(err, r.status === 401 ? 'Usuário ou senha incorretos.' : 'Não foi possível entrar agora. Tente de novo em instantes.');
+      let corpo = {}; try { corpo = await r.json(); } catch (e3) {}
+      if (corpo.redefinir) $('#redefinir-abrir').hidden = false;
+      erro(err, r.status === 401 ? (corpo.erro || 'Usuário ou senha incorretos.') : 'Não foi possível entrar agora. Tente de novo em instantes.');
     } catch (e2) { erro(err, 'Sem conexão com o servidor.'); }
     b.disabled = false;
   });
@@ -101,20 +115,17 @@
   };
   $('#cad-senha').addEventListener('input', conferir);
   $('#cad-conf').addEventListener('input', conferir);
-  $('#cad-login').addEventListener('input', (e) => { e.target.value = e.target.value.toLowerCase(); });
-
   forms.cadastro.addEventListener('submit', async (e) => {
     e.preventDefault();
     const err = $('#cad-err'), b = $('#criar');
-    const email = $('#cad-email').value.trim().toLowerCase(), login = $('#cad-login').value.trim(), senha = $('#cad-senha').value, confirmacao = $('#cad-conf').value;
-    if (!email || !login || !senha || !confirmacao) { erro(err, 'Preencha todos os campos.'); return; }
+    const email = $('#cad-email').value.trim().toLowerCase(), senha = $('#cad-senha').value, confirmacao = $('#cad-conf').value;
+    if (!email || !senha || !confirmacao) { erro(err, 'Preencha todos os campos.'); return; }
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { erro(err, 'Informe um e-mail válido.'); $('#cad-email').focus(); return; }
-    if (!/^[a-z0-9][a-z0-9._-]{2,39}$/.test(login)) { erro(err, 'Usuário deve ter de 3 a 40 caracteres: letras minúsculas, números, ponto, hífen ou sublinhado.'); $('#cad-login').focus(); return; }
     if (senha.length < 8) { erro(err, 'A senha deve ter pelo menos 8 caracteres.'); $('#cad-senha').focus(); return; }
     if (!conferir()) { erro(err, ''); $('#cad-conf').focus(); return; }
     b.disabled = true; erro(err, '');
     try {
-      const r = await enviar('/api/cadastro', {email, login, senha, confirmacao});
+      const r = await enviar('/api/cadastro', {email, senha, confirmacao});
       if (r.ok) { const u = await r.json(); b.disabled = false; abrirNome(u.id); return; }
       erro(err, await lerErro(r, 'Não foi possível criar o acesso agora.'));
     } catch (e2) { erro(err, 'Sem conexão com o servidor.'); }
@@ -126,21 +137,40 @@
     uid = id; ir('nome');
     const sel = $('#nome-sel');
     try {
-      const r = await fetch('/api/pessoas', {credentials: 'same-origin'});
-      const nomes = r.ok ? await r.json() : [];
-      sel.replaceChildren(new Option('Selecione…', ''), ...nomes.map((n) => new Option(n, n)));
+      const [rp, rv] = await Promise.all([
+        fetch('/api/pessoas', {credentials: 'same-origin'}),
+        fetch('/api/vinculos', {credentials: 'same-origin'}),
+      ]);
+      const nomes = rp.ok ? await rp.json() : [];
+      const usados = new Set((rv.ok ? await rv.json() : []).map((v) => v.nome));
+      sel.replaceChildren(new Option('Selecione…', ''), ...nomes.filter((n) => !usados.has(n)).map((n) => new Option(n, n)));
     } catch (e) { sel.replaceChildren(new Option('Não foi possível carregar a lista', '')); }
   };
-  $('#nome-pular').addEventListener('click', () => location.replace('/minha-area/'));
   forms.nome.addEventListener('submit', async (e) => {
     e.preventDefault();
     const err = $('#nome-err'), b = $('#nome-ok'), nome = $('#nome-sel').value;
     if (!nome) { erro(err, 'Escolha seu nome na lista.'); return; }
+    if (!confirm('Seu nome está correto? Não será possível alterar posteriormente.')) return;
     b.disabled = true; erro(err, '');
     try {
       const r = await enviar('/api/vinculos/' + encodeURIComponent(uid), {nome}, 'PUT');
       if (r.ok) { location.replace('/minha-area/'); return; }
       erro(err, await lerErro(r, 'Não foi possível salvar agora.'));
+    } catch (e2) { erro(err, 'Sem conexão com o servidor.'); }
+    b.disabled = false;
+  });
+
+  forms.redefinir.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const err = $('#redef-err'), ok = $('#redef-ok'), b = $('#redef-enviar');
+    const email = $('#redef-email').value.trim().toLowerCase();
+    ok.hidden = true;
+    if (!email.endsWith('@auditeste.com.br')) { erro(err, 'Use seu e-mail @auditeste.com.br.'); return; }
+    b.disabled = true; erro(err, '');
+    try {
+      const r = await enviar('/api/senha/redefinir', {email});
+      if (r.ok) { const c = await r.json(); ok.textContent = c.mensagem; ok.hidden = false; }
+      else erro(err, await lerErro(r, 'Não foi possível enviar o link agora.'));
     } catch (e2) { erro(err, 'Sem conexão com o servidor.'); }
     b.disabled = false;
   });

@@ -75,7 +75,7 @@ const PESSOAS = [...new Set([...CANON.values()])].filter((n) => n !== 'Governan�
 
 // ---------- estado ----------
 const S = {
-  api: null, db: null, user: null, uid: null, admin: false, conectado: null,
+  api: null, db: null, user: null, uid: null, admin: false, precisaNome: false, conectado: null,
   checkins: [], extras: [], vinculos: {}, meuNome: '',
   f: {area: '', resp: '', prazo: '', status: '', busca: ''},
   vista: 'ano', tri: AGORA || 'T1', abertos: new Set(), fechados: new Set(),
@@ -167,7 +167,7 @@ const itemFeed = (c) => {
 const renderMe = () => {
   $('#me-av').textContent = S.meuNome ? iniciais(S.meuNome) : '?';
   $('#me-nm').textContent = (S.meuNome ? S.meuNome.split(' ')[0] : (S.admin ? 'Administrador' : 'Quem é você?')) + (S.admin ? ' · Admin' : '');
-  $('#me-btn').setAttribute('aria-label', S.meuNome ? 'Você é ' + S.meuNome + '. Trocar' : 'Escolher quem você é');
+  $('#me-btn').setAttribute('aria-label', S.meuNome ? 'Você é ' + S.meuNome : 'Escolher quem você é');
 };
 
 
@@ -181,21 +181,72 @@ const fechar = (d) => { if (d.open) { try { d.close(); } catch (e) { d.removeAtt
 $$('dialog.dlg').forEach((d) => d.addEventListener('click', (e) => { if (e.target === d) fechar(d); }));
 
 // ---------- quem é você ----------
+const nomesLivres = () => {
+  const usados = new Set(Object.values(S.vinculos || {}));
+  return PESSOAS.filter((p) => p === S.meuNome || !usados.has(p));
+};
 const abrirQuem = () => {
   if (!S.api || !S.uid) { aviso('Entre com sua conta para escolher seu nome.', true); return; }
-  $('#quem-sel').replaceChildren(new Option('Selecione…', ''), ...PESSOAS.map((p) => new Option(p, p)));
-  $('#quem-sel').value = S.meuNome || ''; $('#quem-err').hidden = true; abrir($('#dlg-quem'));
+  const travado = !!S.meuNome;
+  $('#quem-sel-w').hidden = travado;
+  $('#quem-acts').hidden = travado;
+  $('#quem-cancel').hidden = !travado && S.precisaNome;
+  $('#quem-fixo').hidden = !travado;
+  $('#quem-sub').textContent = travado
+    ? 'Seu nome já foi confirmado e não pode ser alterado.'
+    : 'Escolha seu nome para ver suas metas e registrar o andamento delas. Você só precisa fazer isso uma vez.';
+  if (travado) $('#quem-fixo').textContent = S.meuNome;
+  else {
+    $('#quem-sel').replaceChildren(new Option('Selecione…', ''), ...nomesLivres().map((p) => new Option(p, p)));
+    $('#quem-sel').value = '';
+  }
+  $('#quem-err').hidden = true;
+  $('#senha-err').hidden = true;
+  $('#senha-atual').value = ''; $('#senha-nova').value = ''; $('#senha-conf').value = '';
+  abrir($('#dlg-quem'));
 };
 $('#me-btn').addEventListener('click', abrirQuem);
-$('#quem-cancel').addEventListener('click', () => { try { localStorage.setItem('pm-quem-adiado', '1'); } catch (e) {} fechar($('#dlg-quem')); });
-$('#form-quem').addEventListener('submit', async (e) => {
+$('#quem-cancel').addEventListener('click', () => { if (S.precisaNome) return; try { localStorage.setItem('pm-quem-adiado', '1'); } catch (e) {} fechar($('#dlg-quem')); });
+let nomePendente = '';
+$('#form-quem').addEventListener('submit', (e) => {
   e.preventDefault();
+  if (S.meuNome) return;
   const nome = $('#quem-sel').value; if (!nome) { $('#quem-sel').focus(); return; }
-  $('#quem-save').disabled = true;
-  try { await S.api.set('vinculos', S.uid, {nome, em: new Date().toISOString()}); S.meuNome = nome; fechar($('#dlg-quem')); render(); aviso('Pronto, ' + nome.split(' ')[0] + '!'); if (window.PM.aposEscolherNome) window.PM.aposEscolherNome(); }
-  catch (err) { $('#quem-err').hidden = false; }
-  $('#quem-save').disabled = false;
+  nomePendente = nome;
+  abrir($('#dlg-confirma'));
 });
+$('#confirma-nao')?.addEventListener('click', () => fechar($('#dlg-confirma')));
+$('#confirma-sim')?.addEventListener('click', async () => {
+  const nome = nomePendente; if (!nome) return;
+  $('#confirma-sim').disabled = true; $('#quem-save').disabled = true;
+  try {
+    await S.api.set('vinculos', S.uid, {nome, em: new Date().toISOString()});
+    S.meuNome = nome; S.precisaNome = false; fechar($('#dlg-confirma')); fechar($('#dlg-quem')); render();
+    aviso('Pronto, ' + nome.split(' ')[0] + '!');
+    if (window.PM.aposEscolherNome) window.PM.aposEscolherNome();
+  } catch (err) {
+    fechar($('#dlg-confirma'));
+    $('#quem-err').hidden = false;
+    $('#quem-err').textContent = (err && err.message) || 'Não foi possível salvar.';
+  }
+  $('#confirma-sim').disabled = false; $('#quem-save').disabled = false;
+});
+$('#senha-save')?.addEventListener('click', async () => {
+  const err = $('#senha-err');
+  const atual = $('#senha-atual').value, nova = $('#senha-nova').value, confirmacao = $('#senha-conf').value;
+  err.hidden = true;
+  if (!atual || !nova || !confirmacao) { err.textContent = 'Preencha a senha atual, a nova e a confirmação.'; err.hidden = false; return; }
+  if (nova.length < 8) { err.textContent = 'A senha deve ter pelo menos 8 caracteres.'; err.hidden = false; return; }
+  if (nova !== confirmacao) { err.textContent = 'As senhas não conferem.'; err.hidden = false; return; }
+  $('#senha-save').disabled = true;
+  try {
+    await S.api.senha({atual, nova, confirmacao});
+    fechar($('#dlg-quem'));
+    abrir($('#dlg-senha-ok'));
+  } catch (e) { err.textContent = (e && e.message) || 'Não foi possível alterar a senha.'; err.hidden = false; }
+  $('#senha-save').disabled = false;
+});
+$('#senha-ok-fechar')?.addEventListener('click', () => fechar($('#dlg-senha-ok')));
 
 // ---------- check-in ----------
 const abrirCheckin = (tipo, id) => {
@@ -270,8 +321,8 @@ const HIST = {
     nome: 'meta',
     campos: [['indicador', 'Indicador'], ['meta', 'Meta'], ['alvo', 'Valor numérico'], ['unidade', 'Unidade'], ['direcao', 'Direção'],
       ['responsavel', 'Responsável'], ['area', 'Área'], ['sub', 'Subgrupo'], ['ciclo', 'Ciclo'], ['prazo', 'Prazo'], ['status_pe', 'Status'],
-      ['detalhe', 'Detalhe'], ['como_realizar', 'Como será realizada'], ['depende_areas', 'Depende das áreas'], ['dependencia', 'Dependência']],
-    resumo: ['indicador', 'meta', 'alvo', 'responsavel', 'prazo', 'depende_areas', 'dependencia']
+      ['detalhe', 'Detalhe'], ['como_realizar', 'Como será realizada'], ['depende_areas', 'Depende das áreas'], ['dependencia', 'Dependência'], ['depende_pessoa', 'Colaborador da dependência']],
+    resumo: ['indicador', 'meta', 'alvo', 'responsavel', 'prazo', 'depende_areas', 'dependencia', 'depende_pessoa']
   },
   acao: {
     nome: 'ação',
@@ -305,6 +356,9 @@ const itemHistorico = (x) => {
     def.resumo.filter((k) => v[k] != null && v[k] !== '' && !(Array.isArray(v[k]) && !v[k].length)).forEach((k) => {
       const p = el('span', 'corr-it'); p.append(el('b', null, def.campos.find(([c]) => c === k)[1] + ': '), valorHist(k, v[k], v.unidade)); corpo.append(p);
     });
+    if (x.tipo === 'remocao' && x.depois && x.depois.motivo_remocao) {
+      const p = el('span', 'corr-it'); p.append(el('b', null, 'Motivo: '), '“' + x.depois.motivo_remocao + '”'); corpo.append(p);
+    }
   }
   it.append(corpo);
   return it;
@@ -336,6 +390,7 @@ const seloDependencia = (m) => {
   const d = el('span', 'dep');
   d.append(el('b', null, 'Depende de ' + areas.join(' · ')));
   if (m.dependencia) d.append(el('span', null, m.dependencia));
+  if (m.depende_pessoa) d.append(el('span', null, 'Com ' + m.depende_pessoa));
   return d;
 };
 // Seletor de áreas com filtro e escolha múltipla (diálogo da meta e registro).
@@ -378,25 +433,29 @@ $('#ci-sub').after(ciInfo);
 const depSel = seletorAreas();
 const depTxt = el('input'); depTxt.id = 'ci-dep-txt'; depTxt.maxLength = 400; depTxt.placeholder = 'Ex.: previsão de vendas do Comercial até o dia 5';
 depTxt.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
+const depPessoa = el('input'); depPessoa.id = 'ci-dep-pessoa'; depPessoa.maxLength = 120; depPessoa.placeholder = 'Nome do colaborador';
+depPessoa.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
 const depErr = el('p', 'err'); depErr.id = 'ci-dep-err'; depErr.hidden = true;
 const depEditor = el('div', 'dep-editor'); depEditor.hidden = true;
 const depLbl = el('label', null, 'Qual a dependência'); depLbl.htmlFor = 'ci-dep-txt';
+const depPessoaLbl = el('label', null, 'Colaborador da área dependente'); depPessoaLbl.htmlFor = 'ci-dep-pessoa';
 const depSalvar = btn('btn btn-g', 'Salvar dependência');
 const depTxtW = el('div', 'fg'); depTxtW.append(depLbl, depTxt);
+const depPessoaW = el('div', 'fg'); depPessoaW.append(depPessoaLbl, depPessoa);
 const depActs = el('div', 'acts'); depActs.append(btn('btn btn-o', 'Cancelar', () => { depEditor.hidden = true; }), depSalvar);
-depEditor.append(el('b', null, 'De quais áreas a meta depende?'), depSel.el, depTxtW, depErr, depActs);
-const ajustarDepTxt = () => { depTxt.disabled = !depSel.valor().length; };
+depEditor.append(el('b', null, 'De quais áreas a meta depende?'), depSel.el, depTxtW, depPessoaW, depErr, depActs);
+const ajustarDepTxt = () => { const ok = !!depSel.valor().length; depTxt.disabled = !ok; depPessoa.disabled = !ok; };
 depSel.el.addEventListener('change', ajustarDepTxt);
 let depMeta = null;
 const abrirEditorDep = (m) => {
-  depMeta = m.id; depSel.definir(areasDe(m), m.area); depTxt.value = m.dependencia || '';
+  depMeta = m.id; depSel.definir(areasDe(m), m.area); depTxt.value = m.dependencia || ''; depPessoa.value = m.depende_pessoa || '';
   ajustarDepTxt(); depErr.hidden = true; depEditor.hidden = false;
 };
 depSalvar.addEventListener('click', async () => {
   const areas = depSel.valor();
   depSalvar.disabled = true;
   try {
-    await S.api.update('metas', depMeta, {depende_areas: areas, dependencia: areas.length ? depTxt.value.trim() : ''});
+    await S.api.update('metas', depMeta, {depende_areas: areas, dependencia: areas.length ? depTxt.value.trim() : '', depende_pessoa: areas.length ? depPessoa.value.trim() : ''});
     depEditor.hidden = true; aviso(areas.length ? 'Dependência salva.' : 'Dependência removida.');
     const m = M.metaMap.get(depMeta); if (m) renderCiInfo(m);
     if (S.ref) carregarHistorico(histMeta, S.ref.tipo, S.ref.id, false);
@@ -461,7 +520,7 @@ const conectar = async () => {
   const api = window.PM_API;
   if (!api) { S.conectado = false; render(); return; }
   S.api = api;
-  try { const u = await api.user(); if (u) { S.uid = u.id; S.admin = !!u.isAdmin; } } catch (e) {}
+  try { const u = await api.user(); if (u) { S.uid = u.id; S.admin = !!u.isAdmin; S.precisaNome = !!u.precisaNome; } } catch (e) {}
   S.conectado = true;
   let perguntou = false;
   api.subscribe('vinculos', (rows) => {
@@ -469,7 +528,7 @@ const conectar = async () => {
     S.meuNome = (S.uid && S.vinculos[S.uid]) || '';
     render();
     let adiado = false; try { adiado = localStorage.getItem('pm-quem-adiado') === '1'; } catch (e) {}
-    if (!perguntou && !S.meuNome && S.uid && !adiado && !S.admin) { perguntou = true; abrirQuem(); }
+    if (!perguntou && !S.meuNome && S.uid && (!adiado || S.precisaNome) && !S.admin) { perguntou = true; abrirQuem(); }
   });
   api.subscribe('metas', () => render());
   api.subscribe('checkins', (rows) => { S.checkins = rows; render(); });

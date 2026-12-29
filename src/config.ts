@@ -10,6 +10,12 @@ const esquema = z.object({
   SEED_QATESTE1_PASSWORD: senha,
   SEED_QATESTE2_PASSWORD: senha,
   CADASTRO_DOMINIO: z.string().trim().toLowerCase().regex(/^[a-z0-9.-]+\.[a-z]{2,}$/).default('auditeste.com.br'),
+  APP_URL: z.string().url().default('http://localhost:3000'),
+  SMTP_HOST: z.string().trim().optional(),
+  SMTP_PORT: z.coerce.number().int().default(587),
+  SMTP_USER: z.string().optional(),
+  SMTP_PASS: z.string().optional(),
+  SMTP_FROM: z.string().optional(),
 });
 
 export type Config = z.infer<typeof esquema>;
